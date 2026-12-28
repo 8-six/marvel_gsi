@@ -27,7 +27,7 @@ if [ -n "${BUILD_TOOLS:-}" ]; then
   "$BUILD_TOOLS/apksigner" sign --ks $K --ks-pass pass:$P --v4-signing-enabled false --out display/module/MarvelDisplay.apk "$W/a.apk" 2>/dev/null
 fi
 
-rm -f dist/*.zip
+mkdir -p dist; rm -f dist/*.zip
 python3 -I - <<'P'
 import os, zipfile
 for d, n in (("fingerprint",)*2, ("sms",)*2, ("tap-wake",)*2, ("display",)*2):

@@ -34,3 +34,11 @@ NDK=/caminho/android-ndk-r27c BUILD_TOOLS=/caminho/build-tools/37.0.0 ./build.sh
 ```
 
 Mantenha o `id` de cada `module.prop`: com outro `id`, o KernelSU instala um segundo módulo em vez de atualizar.
+
+## Publicar
+
+Suba `version` e `versionCode` no `module.prop` do módulo que mudou, faça o commit e envie uma tag com a data. A action compila os quatro zips e cria a release.
+
+```bash
+git tag 2026.12.31 && git push origin main 2026.12.31
+```
