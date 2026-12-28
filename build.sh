@@ -30,7 +30,7 @@ fi
 mkdir -p dist; rm -f dist/*.zip
 python3 -I - <<'P'
 import os, zipfile
-for d, n in (("fingerprint",)*2, ("sms",)*2, ("tap-wake",)*2, ("display",)*2):
+for d, n in (("fingerprint",)*2, ("sms",)*2, ("tap-wake",)*2, ("display",)*2, ("camera",)*2):
     r = f"{d}/module"
     v = dict(l.split("=", 1) for l in open(f"{r}/module.prop").read().splitlines())["version"]
     with zipfile.ZipFile(f"dist/marvel-{n}-{v}.zip", "w", zipfile.ZIP_DEFLATED) as z:

@@ -1,0 +1,6 @@
+id=marvel_camera_fix
+name=Marvel GSI Fix: Camera
+version=v0.1
+versionCode=1
+author=8-six
+description=[Edge 70 Fusion, GSI] Libera a camera ultra-wide e a gravacao de video acima de 352x288. Exige a firmware A171SWEH.36-31-2.
