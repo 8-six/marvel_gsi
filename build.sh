@@ -20,6 +20,9 @@ echo 'extern "C" int property_set(const char*,const char*){return 0;}' > "$W/c.c
 if [ -n "${BUILD_TOOLS:-}" ]; then
   K=local/overlay.jks; P=marvel123 # chave local, sem valor de seguranca
   [ -f $K ] || keytool -genkeypair -keystore $K -alias m -storepass $P -keypass $P -dname CN=marvel-display -keyalg RSA -validity 10000
+  J=${ANDROID_JAR:-$(ls -d "$BUILD_TOOLS"/../../platforms/android-37*/android.jar | tail -1)}
+  javac -nowarn --release 17 -cp "$J" -d "$W" display/src/Bar.java
+  "$BUILD_TOOLS/d8" --release --min-api 34 --lib "$J" --output display/module/bar.jar "$W/Bar.class"
   "$BUILD_TOOLS/aapt2" compile --dir display/overlay/res -o "$W/r.zip"
   "$BUILD_TOOLS/aapt2" link -I local/framework-res.apk --manifest display/overlay/AndroidManifest.xml --min-sdk-version 29 \
     --target-sdk-version 37 -o "$W/u.apk" -R "$W/r.zip" --auto-add-overlay

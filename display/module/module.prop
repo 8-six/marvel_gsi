@@ -1,6 +1,6 @@
 id=marvel_display_fix
 name=Marvel GSI Fix: Display
-version=v0.4
-versionCode=4
+version=v0.5
+versionCode=5
 author=8-six
-description=[Edge 70 Fusion, GSI] Corrige o recorte da camera, a altura da barra de status e o raio dos cantos.
+description=[Edge 70 Fusion, GSI] Corrige o recorte da camera, a altura e as margens da barra de status e o raio dos cantos.

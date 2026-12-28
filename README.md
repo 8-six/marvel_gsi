@@ -9,7 +9,7 @@ Testados em um único XT2605-3, com RestlessOS 17.0.0 via DSU sobre a firmware A
 | `marvel-fingerprint` | A tela não acendia para o sensor Egis EL721 ler o dedo | Só funciona com o driver dessa firmware. Se o serviço de digital reiniciar, a correção só volta no próximo boot |
 | `marvel-sms` | O modem retinha os SMS recebidos | Fica inativo quando a ROM já traz a correção |
 | `marvel-tap-wake` | O toque duplo não acendia a tela nem a apagava no bloqueio, e a tela apagada ignorava o dedo na digital | Não detecta se o celular está no bolso. Só apaga na tela de bloqueio, em área sem notificações e acima do ícone da digital |
-| `marvel-display` | O recorte da câmera, a altura da barra de status e o raio dos cantos vinham com os valores genéricos da GSI | Usa medidas fixas deste painel, de 1272×2772 |
+| `marvel-display` | O recorte da câmera, a altura e as margens da barra de status e o raio dos cantos vinham com os valores genéricos da GSI | Usa medidas fixas deste painel, de 1272×2772 |
 | `marvel-camera` | A ultra-wide não aparecia, e o sistema só oferecia vídeo de até 352×288 | Só funciona com o driver dessa firmware. O app precisa permitir a escolha da lente, como o Open Camera |
 
 Para desbloquear pela digital com a tela apagada, instale `marvel-fingerprint` e `marvel-tap-wake`.
@@ -34,7 +34,8 @@ Feitos em 27 e 28/12/2026. A última rodada usou os cinco módulos juntos.
 | Digital, tela apagada | Falha | Desbloqueia |
 | Receber SMS | Não chega | Chega com a tela acesa e apagada |
 | Toque duplo no bloqueio | Não responde | Acende e apaga a tela |
-| Barra de status | 24 dp | 144 px, como na stock |
+| Barra de status, altura | 24 dp | 144 px, como na stock |
+| Barra de status, relógio até a borda | 34 px | 68 px; na stock, 69 px |
 | Recorte da câmera | Ausente | 100×135 px, central, como na stock |
 | Vídeo no Open Camera | 352×288 | 4K na principal, 1080p na ultra-wide e na frontal |
 
@@ -61,12 +62,12 @@ Feitos em 27 e 28/12/2026. A última rodada usou os cinco módulos juntos.
 | Área | Resultado |
 |---|---|
 | Play Integrity | Só `MEETS_BASIC_INTEGRITY`. Causa não encontrada |
-| eSIM | A ROM não traz gerenciador. O OpenEUICC instalado como app de sistema abre o canal com o chip, mas o rádio recusa os comandos (`INTERNAL_ERR`) |
+| eSIM | A ROM não traz gerenciador. O OpenEUICC instalado como app de sistema abre o canal com o chip, mas o rádio recusa os comandos (`INTERNAL_ERR`). Um eSIM ativado antes na stock tem sinal |
 | RCS | O app de mensagens da ROM não oferece |
 | App Store da ROM | Fecha ao abrir, também sem os módulos |
 | USB | Uma falha de conexão depois do repouso, resolvida ao reencaixar o cabo. Causa não confirmada |
 
-Não foram testados: instalação definitiva da GSI, uso por dias seguidos e um eSIM já ativado na stock.
+Não foram testados: instalação definitiva da GSI, uso por dias seguidos e ligação, SMS e internet pelo eSIM.
 
 ## Compilar
 
@@ -74,7 +75,7 @@ Não foram testados: instalação definitiva da GSI, uso por dias seguidos e um 
 NDK=/caminho/android-ndk-r27c ./build.sh
 ```
 
-Os zips saem em `dist/`. O script reaproveita o `MarvelDisplay.apk` do repositório. Para recompilá-lo, copie o framework do aparelho e informe o build-tools:
+Os zips saem em `dist/`. O script reaproveita o `MarvelDisplay.apk` e o `bar.jar` do repositório. Para recompilá-los, copie o framework do aparelho e informe o build-tools:
 
 ```bash
 mkdir -p local
