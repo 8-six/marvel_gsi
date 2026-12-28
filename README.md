@@ -4,7 +4,7 @@ Módulos de KernelSU que corrigem digital, SMS, toque duplo, tela e câmera ao u
 
 | Aparelho | Firmware | GSI | Root |
 |:---:|:---:|:---:|:---:|
-| XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, via DSU | BakaSU |
+| XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, instalado ou via DSU | BakaSU |
 
 Testado em um único aparelho, com esta combinação.
 
@@ -22,6 +22,8 @@ Para desbloquear pela digital com a tela apagada, instale `marvel-fingerprint` e
 
 ## Instalar
 
+Para trocar a stock pelo RestlessOS do zero, siga o [guia de instalação](docs/INSTALACAO.md). Se a GSI já está no celular:
+
 1. Baixe os zips em [Releases](https://github.com/8-six/marvel_gsi/releases).
 2. Instale cada um pelo gerenciador do KernelSU.
 3. Reinicie. Com o `marvel-display`, reinicie duas vezes: na primeira, o Android ainda refaz o índice do overlay.
@@ -36,7 +38,7 @@ Se algo falhar, veja `/data/adb/modules/<id>/log.txt`.
 |:---:|:---|:---|
 | `[x]` | Digital | Com `marvel-fingerprint` |
 | `[x]` | SMS | Com `marvel-sms` |
-| `[~]` | Chamadas | O VoLTE precisa ser ativado à mão |
+| `[~]` | Chamadas | O VoLTE precisa ser [ativado à mão](docs/INSTALACAO.md#5-configurar) |
 | `[~]` | 4G e 5G NSA | Libere LTE e NR nos tipos de rede |
 | `[x]` | Wi-Fi e roteador | 2,4 e 5 GHz |
 | `[x]` | Bluetooth | Testado em chamada |
@@ -50,7 +52,6 @@ Se algo falhar, veja `/data/adb/modules/<id>/log.txt`.
 | `[ ]` | RCS | O app de mensagens da ROM não oferece |
 | `[?]` | Pagamento por NFC | A leitura de etiqueta funciona |
 | `[?]` | Streaming em HD | O Widevine é L1 |
-| `[?]` | GSI instalada sem DSU | |
 
 ## Limites
 
