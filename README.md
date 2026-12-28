@@ -68,7 +68,7 @@ Se algo falhar, veja `/data/adb/modules/<id>/log.txt`.
 
 ### Ultra-wide no Open Camera
 
-As três câmeras aparecem como IDs 0 (principal), 1 (frontal) e 2 (ultra-wide). Por padrão, o botão de troca do Open Camera só alterna entre a principal e a frontal. Para alcançar a ultra-wide, ligue a API Camera2 em `Configurações > Câmera a usar > Camera2 API`: o botão de troca passa a percorrer os três IDs.
+As três câmeras aparecem como IDs 0 (principal), 1 (frontal) e 2 (ultra-wide). Por padrão, o botão de troca do Open Camera só alterna entre a principal e a frontal. Para alcançar a ultra-wide, ligue a API Camera2 em `Configurações > API de câmera > API Camera2`: o botão de troca passa a percorrer os três IDs.
 
 ## Compilar
 
