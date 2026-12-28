@@ -46,7 +46,7 @@ Se algo falhar, veja `/data/adb/modules/<id>/log.txt`.
 | `[x]` | Áudio e microfone | |
 | `[x]` | Sensor de proximidade | |
 | `[x]` | Carga rápida | |
-| `[~]` | Câmera | Com `marvel-camera`. O app precisa permitir a escolha da lente, como o Open Camera |
+| `[~]` | Câmera | Com `marvel-camera`. O app precisa permitir a escolha da lente, como o Open Camera. Veja abaixo como chegar à ultra-wide |
 | `[~]` | eSIM | Ative na stock antes: os comandos do OpenEUICC são recusados pelo rádio |
 | `[~]` | Play Integrity | Só `MEETS_BASIC_INTEGRITY` |
 | `[ ]` | RCS | O app de mensagens da ROM não oferece |
@@ -65,6 +65,10 @@ Se algo falhar, veja `/data/adb/modules/<id>/log.txt`.
 | `marvel-camera` | Exige o driver desta firmware |
 
 `marvel-fingerprint` e `marvel-display` se desativam depois de dois boots que não terminam.
+
+### Ultra-wide no Open Camera
+
+As três câmeras aparecem como IDs 0 (principal), 1 (frontal) e 2 (ultra-wide). Por padrão, o botão de troca do Open Camera só alterna entre a principal e a frontal. Para alcançar a ultra-wide, ligue a API Camera2 em `Configurações > Câmera a usar > Camera2 API`: o botão de troca passa a percorrer os três IDs.
 
 ## Compilar
 
