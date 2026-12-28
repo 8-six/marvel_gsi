@@ -2,7 +2,7 @@
 
 Cinco módulos de KernelSU que corrigem digital, SMS, toque duplo, tela e câmera ao usar uma GSI no Motorola Edge 70 Fusion (`marvel`).
 
-Testados em um único XT2605-3, com RestlessOS 17.0.0 via DSU sobre a firmware A171SWEH.36-31-2 e BakaSU. O consumo de bateria não foi medido.
+Testados em um único XT2605-3, com RestlessOS 17.0.0 via DSU sobre a firmware A171SWEH.36-31-2 e BakaSU. Os resultados estão em [Testes](#testes).
 
 | Módulo | O que corrige | Limites |
 |---|---|---|
@@ -21,6 +21,52 @@ Baixe os zips em [Releases](https://github.com/8-six/marvel_gsi/releases), insta
 Os módulos ficam inativos em ROMs sem `/system/bin/qcom-atel-ready`, como a stock. `marvel-fingerprint` e `marvel-display` se desativam depois de dois boots que não terminam.
 
 Depois de instalar ou atualizar o `marvel-display`, reinicie duas vezes. Na primeira partida, o Android refaz o índice do overlay e a correção da tela ainda não vale.
+
+## Testes
+
+Feitos em 27 e 28/12/2026. A última rodada usou os cinco módulos juntos.
+
+### O que os módulos mudaram
+
+| Função | Sem módulo | Com módulo |
+|---|---|---|
+| Digital, tela acesa | O cadastro falha | Desbloqueia; recusa dedo não cadastrado |
+| Digital, tela apagada | Falha | Desbloqueia |
+| Receber SMS | Não chega | Chega com a tela acesa e apagada |
+| Toque duplo no bloqueio | Não responde | Acende e apaga a tela |
+| Barra de status | 24 dp | 144 px, como na stock |
+| Recorte da câmera | Ausente | 100×135 px, central, como na stock |
+| Vídeo no Open Camera | 352×288 | 4K na principal, 1080p na ultra-wide e na frontal |
+
+### O resto do aparelho
+
+| Área | Teste | Resultado |
+|---|---|---|
+| Chamadas | Fazer e receber, também por Bluetooth | OK, com VoLTE ativado à mão |
+| Tela apagada | Chamada simulada por `ConnectionService` e alarme | Acende e toca; a chamada também vibra |
+| Proximidade | Sensor coberto durante a chamada simulada | A tela apaga e volta |
+| Dados móveis | 4G e 5G NSA | OK, depois de liberar LTE/NR nos tipos de rede |
+| Wi-Fi | Cliente e roteador, em 2,4 e 5 GHz | OK |
+| GPS | Posição no Organic Maps | OK |
+| Áudio | Tom de 1 kHz no alto-falante, gravado pelo microfone | OK |
+| Música | Reprodução com a tela bloqueada | OK |
+| NFC | Leitura de etiqueta | OK; pagamento não testado |
+| DRM | Nível do Widevine | L1; streaming não testado |
+| Carga | Carregador de tomada | Rápida |
+| Sistema | SELinux, kernel e serviços | Enforcing, nenhum pânico, nenhum serviço em ciclo |
+| Repouso | 997 s fora do cabo, com a tela apagada | Acordado 3% do tempo; estimativa de 0,3% a 0,6% de bateria por hora |
+
+### O que não funciona
+
+| Área | Resultado |
+|---|---|
+| Play Integrity | Só `MEETS_BASIC_INTEGRITY`. Causa não encontrada |
+| eSIM | A ROM não traz gerenciador. O OpenEUICC instalado como app de sistema abre o canal com o chip, mas o rádio recusa os comandos (`INTERNAL_ERR`) |
+| RCS | O app de mensagens da ROM não oferece |
+| App Store da ROM | Fecha ao abrir, também sem os módulos |
+| USB | Uma falha de conexão depois do repouso, resolvida ao reencaixar o cabo. Causa não confirmada |
+
+Não foram testados: instalação definitiva da GSI, uso por dias seguidos e um eSIM já ativado na stock.
 
 ## Compilar
 
