@@ -1,0 +1,8 @@
+# Recursos da Motorola, chave de assinatura e qualquer dado do aparelho ficam fora
+local/
+*.jks
+*.img
+*keybox*
+*.log
+log.txt
+dist/

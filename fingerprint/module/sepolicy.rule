@@ -1,0 +1,4 @@
+allow hal_fingerprint_default graphics_device dir search
+allow hal_fingerprint_default graphics_device chr_file { open read write ioctl getattr }
+allow hal_fingerprint_default_exec tmpfs filesystem associate
+allow vendor_file tmpfs filesystem associate

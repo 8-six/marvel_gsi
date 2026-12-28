@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edge 70 Fusion (marvel): 1272x2772, 450dpi. Valores reais da stock A171SWEH.36-31-2. -->
+    <string name="config_mainBuiltInDisplayCutout" translatable="false">M -50,0 L 50,0 L 50,135 L -50,135 Z</string>
+    <string name="config_mainBuiltInDisplayCutoutRectApproximation" translatable="false">M -50,0 L 50,0 L 50,135 L -50,135 Z</string>
+    <dimen name="status_bar_height">144px</dimen>
+    <dimen name="status_bar_height_default">144px</dimen>
+    <dimen name="status_bar_height_portrait">144px</dimen>
+    <dimen name="rounded_corner_radius">180px</dimen>
+    <dimen name="rounded_corner_radius_top">180px</dimen>
+    <dimen name="rounded_corner_radius_bottom">180px</dimen>
+</resources>
