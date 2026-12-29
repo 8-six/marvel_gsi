@@ -1,6 +1,6 @@
 # Escopo do módulo único
 
-Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ainda.** Atualizado em 29/12/2026.
+Plano do módulo que junta os cinco antigos. A **v1.0 está implementada na `develop`**, mas ainda não foi testada no celular. Atualizado em 29/12/2026.
 
 | Campo | Valor |
 |:---|:---|
@@ -17,7 +17,7 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 | Versão | Objetivo | Condição para publicar |
 |:---|:---|:---|
 | v1.0 | Juntar tudo, sem perder nada do que já funciona | Boot e as cinco correções testados no celular |
-| v1.1 | Tela de configurações e recuperação da digital | v1.0 estável |
+| v1.1 | Tela de configurações, recuperação da digital e, por último, o extra para o Vector | v1.0 estável |
 | v1.2 | Ajustes de tela, carga e toque | Controles encontrados no driver |
 
 ### v1.0
@@ -31,11 +31,11 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 | Migração | O instalador marca os cinco módulos antigos para remoção | média |
 | Desinstalação | `uninstall.sh` desfaz as opções persistentes que o módulo gravou | média |
 | 4G e 5G nos dois chips | `cmd phone set-allowed-network-types-for-users`, uma única vez por chip. Pular slot sem chip, que responde com erro | alta |
-| VoLTE disponível | `persist.dbg.volte_avail_ovr`, que o TrebleDroid também usa. `cmd phone cc` foi recusado, mesmo com root | média |
+| VoLTE disponível | `persist.dbg.volte_avail_ovr`, que o TrebleDroid também usa. `cmd phone cc` foi recusado, mesmo com root. Vem desligado | baixa |
 | Câmeras auxiliares | `persist.sys.phh.include_all_cameras=true`, a mesma opção do TrebleDroid. Já ativa no celular de teste | alta |
 | SMS: reiniciar o ajudante se ele cair | Laço com limite de tentativas | alta |
 | Toque duplo: zerar a contagem de falhas | Hoje desiste após 10 quedas no mesmo boot, mesmo espaçadas | alta |
-| Toque duplo: menos consultas | Evitar o `dumpsys` com a tela desbloqueada | média |
+| Toque duplo: menos consultas | Com a tela desbloqueada, um `dumpsys` a cada 3 s, no máximo | média |
 | Logs com tamanho limitado | O do toque duplo cresce a cada gesto | alta |
 | Estado na lista de módulos | `override.description` do KernelSU, por exemplo "5 de 5 ativas". Conferir se o BakaSU aceita | média |
 | Diagnóstico | `action.sh`, abaixo | alta |
@@ -47,9 +47,10 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 
 | Item | Como | Certeza |
 |:---|:---|:---:|
-| Tela de configurações | `webroot/`, com um botão por correção | média |
+| Tela de configurações | `webroot/`, aberta pelo gerenciador, com um botão por parte. É a única tela: também controla o extra do Vector, sem outro app com root | média |
 | Aviso de versão nova | `updateJson`, gerado pela action de release | média |
 | Digital volta se o serviço reiniciar | Refazer as montagens, hoje só no próximo boot | média |
+| Extra para o Vector, por último | APK separado e opcional. Começa pelo texto da digital. Candidatos: toque duplo sem `dumpsys` e bolso | baixa |
 
 ### v1.2
 

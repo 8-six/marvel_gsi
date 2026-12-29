@@ -13,7 +13,7 @@ Serve para `marvel_g` com firmware A171SWEH.36-31-2, slot `_a` e bootloader desb
 | `6.1.157-android14-2025-12-BakaSU-AnyKernel3.zip` | [Wild r23](https://github.com/WildKernels/GKI_KernelSU_SUSFS/releases/tag/r23) | `4ab61a1ff3f3a72d222691719162391576da97397bce63c10fbf0e0772f48b53` |
 | `BakaSU_v4.2.0-rc3_35262-universal-release.apk` | [Wild r23](https://github.com/WildKernels/GKI_KernelSU_SUSFS/releases/tag/r23) | `38c06e79fe2e0f55fd9bfa167b0e8c1579df1775f50c3822bf30a9ee58499f45` |
 | `Magisk-v31.1.apk`, só para montar o boot no PC | [Magisk](https://github.com/topjohnwu/Magisk/releases/tag/v31.1) | `89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7` |
-| Módulos | [2026.12.28.2](https://github.com/8-six/marvel_gsi/releases/tag/2026.12.28.2) | No `SHA256SUMS` da release |
+| `marvel-gsi-fix-v1.0.zip` | [Releases](https://github.com/8-six/marvel_gsi/releases) | No `SHA256SUMS` da release |
 | `ims-caf-u-resigned.apk`, baixado pelo celular na etapa 5 | [treble.phh.me](https://treble.phh.me/ims-caf-u-resigned.apk) | `09a72f205255a5d86b596373a4c85797decad9067beaaf7cee8df1a03d952fe8` |
 
 App e kernel do BakaSU precisam ser da mesma release: o app 1.0.0 não carrega módulos com este kernel.
@@ -63,30 +63,28 @@ adb shell 'grep " /metadata " /proc/mounts'
 
 A linha precisa mostrar `f2fs` ou `ext4`. Se mostrar `tmpfs`, formate de novo pelo recovery. Depois reinicie uma vez, antes de instalar qualquer coisa.
 
-## 4. Root e módulos
+## 4. Root e módulo
 
 1. Instale o APK do BakaSU. A tela inicial deve mostrar `Working`.
 2. Em **Settings**, desligue `Check beta updates`, `Check module updates` e `Check manager updates`.
 3. Em **Superuser**, libere o Shell, se for usar os comandos abaixo.
-4. Instale os cinco zips e reinicie duas vezes.
+4. Instale o zip e reinicie duas vezes.
 
 ```bash
-for z in marvel-*.zip; do
-  adb push "$z" /data/local/tmp/
-  adb shell "su -c '/data/adb/ksud module install /data/local/tmp/$z'"
-done
+adb push marvel-gsi-fix-v1.0.zip /data/local/tmp/
+adb shell "su -c '/data/adb/ksud module install /data/local/tmp/marvel-gsi-fix-v1.0.zip'"
 ```
 
-O estado de cada módulo fica em `/data/adb/modules/<id>/log.txt`.
+O botão de ação do módulo mostra o estado de cada parte.
 
 ## 5. Configurar
 
 | Item | Onde | Valor |
 |:---|:---|:---|
-| 4G e 5G | `adb`, comando abaixo | GSM, UMTS, LTE e NR nos dois chips |
+| 4G e 5G | Automático, pela parte `rede`. Se falhar, comando abaixo | GSM, UMTS, LTE e NR nos dois chips |
 | VoLTE | Rede e internet > SIMs > cada chip > Carrier settings overrides | `VoLTE / Vo4G availability` em `Forced available` e `Enable overrides` ligado |
 | Serviço de VoLTE | Sistema > TrebleDroid Settings > IMS features | `Install IMS APK for Qualcomm vendor`, com internet. Reinicie |
-| Câmeras | Sistema > TrebleDroid Settings > Misc features | `Expose Aux cameras` ligado |
+| Câmeras | Automático, pela parte `camera` | Vale após reiniciar mais uma vez |
 | Relógio | Automático | Vem em 02/11/2026 e só acerta com internet |
 | Dados móveis | Rede e internet > SIMs | Vêm desligados. O roaming vem ligado |
 
@@ -116,7 +114,7 @@ A ROM recusa o `com.google.android.gsf`, com `GSF installation is not allowed`.
 |:---|:---|
 | Um script mostra `PAREI` | Não desligue nem reinicie. Leia o erro antes |
 | "Cannot load Android system" no segundo início | `/metadata` sem formato: escolha **Factory data reset** nessa tela |
-| O celular não inicia depois de um módulo | Aperte volume para baixo várias vezes logo após o logo: pelo código, o BakaSU desativa os módulos. Não testado |
+| O celular não inicia depois do módulo | Aperte volume para baixo várias vezes logo após o logo: pelo código, o BakaSU desativa os módulos. Não testado |
 | Voltar à stock | Repita a etapa 2 |
 
 Nunca feche o bootloader com a GSI instalada, não ative o slot `_b`, que tem firmware antiga, e não grave firmware anterior à 36-31-2.
