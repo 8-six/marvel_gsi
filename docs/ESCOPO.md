@@ -96,7 +96,10 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 - **Teste com os valores da stock**, sem o fabricante falso que um módulo de terceiros definia: `cmd remote_provisioning certify default` passou da etapa de rede e falhou com `Failure in CSR v2 generation`.
 - A mensagem vem do KeyMint do fabricante, ao montar o pedido. A causa é desconhecida. Há relatos iguais em outros aparelhos Qualcomm, sem solução confirmada, até com bootloader fechado ([#1331](https://github.com/crdroidandroid/issue_tracker/issues/1331), [#1292](https://github.com/crdroidandroid/issue_tracker/issues/1292), [#94](https://github.com/beakthoven/TrickyStoreOSS/issues/94)).
 - **Risco de ligar assim mesmo:** o sistema passaria a tentar um RKP que falha, o que pode atrasar ou quebrar a atestação atual.
-- Para reabrir: código de erro do KeyMint no `logcat`, ou o mesmo teste na stock com o bootloader aberto.
+- O chip seguro responde `-18` ao pedido e `-100` (não implementado) na segunda tentativa, em formato antigo. O `-18` é o mesmo código do relato #1331, em outra ROM com Android 17.
+- O keystore também falhou com `SECURE_HW_COMMUNICATION_FAILED` ao criar chaves para apps, logo após a falha do RKP. A atestação está quebrada mesmo sem o RKP, ou piora com ele ligado: falta separar.
+- O serviço do KeyMint cita só estas propriedades do sistema: `ro.boot.vbmeta.device_state`, `ro.build.version.release` e `ro.build.version.security_patch`. A primeira dizia `locked` com o bootloader aberto. Falta testar com o valor real.
+- Para reabrir: esse teste, ou o mesmo `csr` na stock com o bootloader aberto.
 - O `BASIC` do README precisa ser medido de novo sem módulos que alteram a atestação.
 
 ## Problemas parecidos, já verificados
@@ -127,8 +130,8 @@ O pacote não exige nenhum outro módulo: ele faz as próprias montagens e usa `
 
 | Problema | Hipótese | Falta |
 |:---|:---|:---|
-| Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A chave não sobrevive ao reinício. Um módulo que gera chaves em software é suspeito, mas a GSI não está descartada | Refazer a digital do app sem esses módulos, reiniciar e comparar |
-| RKP | Ver a seção acima | Código de erro e propriedades que o KeyMint lê |
+| Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A digital é aceita, mas a chave não existe mais no Android Keystore (`KeyNotFound`). O app estava na lista de um módulo que intercepta chaves, principal suspeito | Refazer a digital do app sem esse módulo, reiniciar e comparar |
+| RKP | Ver a seção acima | Testar com o estado real do bootloader |
 | Streaming em HD, fone USB, Bluetooth AAC, foto dentro de apps | Não testados neste aparelho | Testar |
 
 ## Riscos a tratar na v1.0
