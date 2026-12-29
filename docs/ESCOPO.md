@@ -144,8 +144,22 @@ Conferido em 29/12/2026. Só a primeira linha foi testada neste aparelho.
 | Problema | Hipótese | Falta |
 |:---|:---|:---|
 | Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A digital é aceita, mas a chave não existe mais no Android Keystore (`KeyNotFound`). O app estava na lista de um módulo que intercepta chaves, principal suspeito | Refazer a digital do app sem esse módulo, reiniciar e comparar |
-| Folha da digital baixa demais, sobre a barra de 3 botões | Em pé, o SystemUI ancora o ícone na posição do sensor informada pelo driver e o texto acima dele. Os botões respeitam a barra. Sensor baixo deixa pouco espaço entre os dois | Medir a folha aberta e comparar com gestos |
 | Streaming em HD, fone USB, Bluetooth AAC, foto dentro de apps | Não testados neste aparelho | Testar |
+
+### Folha da digital sobre a barra de 3 botões
+
+Medido em 29/12/2026, com a tela de 2772 px de altura:
+
+| Elemento | Posição vertical |
+|:---|:---|
+| Ícone, sobre o sensor | 2398 a 2610 |
+| Barra de navegação | 2637 a 2772 |
+| Texto de ajuda (`indicator`) | 2678 a 2722, dentro da barra |
+
+- O sensor e a barra têm medidas coerentes. O `marvel-display` não participa.
+- A causa é o layout do SystemUI: o texto fica 24 dp abaixo do ícone, sem descontar a barra. Entre os dois só há 27 px.
+- Esses 24 dp estão escritos direto no [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), não em uma medida que o módulo possa trocar, como faz com a barra de status.
+- **Fora da v1.0.** A correção certa é na ROM. No módulo, exigiria alterar o SystemUI ou depender de Xposed.
 
 ## Riscos a tratar na v1.0
 
