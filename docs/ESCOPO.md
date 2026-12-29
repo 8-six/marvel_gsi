@@ -159,7 +159,8 @@ Medido em 29/12/2026, com a tela de 2772 px de altura:
 - O sensor e a barra têm medidas coerentes. O `marvel-display` não participa.
 - A causa é o layout do SystemUI: o texto fica 24 dp abaixo do ícone, sem descontar a barra. Entre os dois só há 27 px.
 - Esses 24 dp estão escritos direto no [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), não em uma medida que o módulo possa trocar, como faz com a barra de status.
-- **Fora da v1.0.** A correção certa é na ROM. No módulo, exigiria alterar o SystemUI ou depender de Xposed.
+- **Fora do módulo principal.** A correção certa é na ROM.
+- **Extra opcional, na v1.1:** um APK separado para o Vector, com escopo só no SystemUI. Depois de cada layout, se o texto invadir a barra, ele sobe para o espaço livre entre 2330 e 2398, via `setTranslationY`. Não move o ícone nem a área do sensor. Qualquer erro deve ser ignorado, para não derrubar o SystemUI. Sem o Vector, o APK não faz nada.
 
 ## Riscos a tratar na v1.0
 
