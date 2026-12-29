@@ -75,20 +75,21 @@ O RKP busca no Google os certificados que provam que uma chave está no chip seg
 - Se ela ficar vazia, o Android considera o RKP desligado.
 - O TrebleDroid não a define nos arquivos consultados. O GrapheneOS, origem da RestlessOS, tem servidor próprio. Falta ver o que chega à RestlessOS.
 
-**Correção proposta:** se estiver vazia, definir o servidor do Google (`remoteprovisioning.googleapis.com`, a conferir na stock) com `resetprop -n` em `post-fs-data`. Não usar o servidor do GrapheneOS, que é mantido para os aparelhos deles.
+**Correção proposta:** se estiver vazia, repor os dois valores da stock com `resetprop -n` em `post-fs-data`. Não usar o servidor do GrapheneOS, que é mantido para os aparelhos deles.
 
 | Pode melhorar | Não muda |
 |:---|:---|
 | Apps que usam chave de hardware sem exigir bootloader fechado | `DEVICE` e `STRONG` do Play Integrity: exigem bootloader fechado |
 | Manter o `BASIC`, que no Android 13+ exige raiz de atestação do Google | O estado "desbloqueado" gravado no certificado |
 
-Outra propriedade perdida é `remote_provisioning.tee.rkp_only`, que indica se o aparelho só usa RKP. O valor certo precisa sair da stock: não supor.
+Outra propriedade perdida é `remote_provisioning.tee.rkp_only`, que indica se o aparelho só usa RKP. O `product` da stock não a define: não mexer.
 
 O README da RestlessOS diz que a atestação por hardware não funciona em GSI. Por isso, medir antes de corrigir.
 
 ### Medido em 29/12/2026
 
 - `hostname`, `tee.rkp_only`, `strongbox.rkp_only` e `enable_rkpd` estão vazias, lidas com root.
+- A stock define, em `/product/etc/build.prop`: `remote_provisioning.enable_rkpd=true` e `remote_provisioning.hostname=remoteprovisioning.googleapis.com`.
 - O chip seguro oferece RKP: `cmd remote_provisioning list` devolve `default`, e o `rkpdapp` está instalado.
 - `ro.product.vendor.*` traz os valores da Motorola. Não há o que corrigir na identidade.
 - **A medição não é limpa:** havia módulos de terceiros que alteram a atestação. Repetir sem eles antes de concluir.
@@ -129,9 +130,6 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 adb shell getprop remote_provisioning.hostname
 adb shell "su -c 'cmd remote_provisioning list'"
 adb shell "getprop | grep -E 'ro.product.(vendor\.)?(brand|device|name|manufacturer|model)|for_attestation'"
-
-# valores da stock, no build.prop da firmware ou com a stock instalada
-adb shell "getprop | grep remote_provisioning"
 
 # opções do TrebleDroid
 adb shell "getprop | grep -E 'persist.sys.phh|persist.dbg'"
