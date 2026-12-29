@@ -144,6 +144,7 @@ Conferido em 29/12/2026. Só a primeira linha foi testada neste aparelho.
 | Problema | Hipótese | Falta |
 |:---|:---|:---|
 | Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A digital é aceita, mas a chave não existe mais no Android Keystore (`KeyNotFound`). O app estava na lista de um módulo que intercepta chaves, principal suspeito | Refazer a digital do app sem esse módulo, reiniciar e comparar |
+| Folha da digital baixa demais, sobre a barra de 3 botões | Em pé, o SystemUI ancora o ícone na posição do sensor informada pelo driver e o texto acima dele. Os botões respeitam a barra. Sensor baixo deixa pouco espaço entre os dois | Medir a folha aberta e comparar com gestos |
 | Streaming em HD, fone USB, Bluetooth AAC, foto dentro de apps | Não testados neste aparelho | Testar |
 
 ## Riscos a tratar na v1.0
