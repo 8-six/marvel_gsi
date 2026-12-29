@@ -1,0 +1,99 @@
+fake_command() {
+  unlink "$ROOT/bin/$1" 2> /dev/null
+  printf '#!/bin/sh\n%s\n' "$2" > "$ROOT/bin/$1"
+  chmod 755 "$ROOT/bin/$1"
+}
+
+set_prop() {
+  echo "$2" > "$ROOT/props/$1"
+}
+
+fake_android_create() {
+  ROOT=$(mktemp -d /tmp/marvel-test.XXXXXX)
+  MODULES=$ROOT/data/adb/modules
+  MODULE=$MODULES/marvel_gsi_fix
+  CALLS=$ROOT/calls
+
+  mkdir -p "$ROOT"/{bin,props,proc,mnt/phh,system/bin,vendor/lib64/hw} "$MODULES" \
+    "$ROOT/sys/class/touchscreen/primary" "$ROOT/system/product/overlay/DisplayCutoutEmulationTall"
+  touch "$CALLS" "$ROOT/proc/mounts" "$ROOT/system/bin/qcom-atel-ready" \
+    "$ROOT/sys/class/touchscreen/primary/gesture" \
+    "$ROOT/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk"
+
+  echo "1000.00 1" > "$ROOT/proc/uptime"
+  printf 'MemTotal: 7800000 kB\nMemAvailable: 3200000 kB\n' > "$ROOT/proc/meminfo"
+
+  for applet in $(busybox --list); do
+    ln -s "$(command -v busybox)" "$ROOT/bin/$applet"
+  done
+
+  fake_command getprop "[ -n \"\$1\" ] || exit 0
+cat \"$ROOT/props/\$1\" 2> /dev/null || echo"
+
+  fake_command setprop "echo \"setprop \$*\" >> $CALLS
+echo \"\$2\" > \"$ROOT/props/\$1\""
+
+  fake_command resetprop "echo \"resetprop \$*\" >> $CALLS"
+
+  fake_command cmd "echo \"cmd \$*\" >> $CALLS
+case \"\$*\" in
+  'phone get'*'-s 0') echo 'GSM|UMTS' ;;
+  'phone get'*) echo 'No valid subscription found.' ;;
+esac"
+
+  fake_command dumpsys 'printf "  level: 76\n  temperature: 314\n"'
+  fake_command app_process "echo app_process >> $CALLS
+echo 5"
+  fake_command mount "exit 1"
+
+  for name in umount logcat pidof sleep; do
+    fake_command "$name" ":"
+  done
+
+  set_prop ro.board.platform volcano
+  set_prop sys.boot_completed 1
+  set_prop gsm.sim.state LOADED,ABSENT
+}
+
+fake_android_remove() {
+  case "$ROOT" in
+    /tmp/marvel-test.*) rm -rf "/tmp/marvel-test.${ROOT#/tmp/marvel-test.}" ;;
+  esac
+}
+
+run_sh() {
+  env -i PATH="$ROOT/bin" START_DELAY=0 RETRY_DELAY=0 busybox sh "$@"
+}
+
+# Same steps as ksud
+install_module() {
+  local update=$ROOT/data/adb/modules_update/marvel_gsi_fix
+
+  mkdir -p "$update"
+  unzip -q "$1" -d "$update"
+  find "$update" -name '*.sh' -exec \
+    sed -i -E "s#(^|[ \"'=<(:-])/(data/adb|system|sys|vendor|mnt|proc|sdcard)/#\1$ROOT/\2/#g" {} +
+
+  run_sh -c "
+    MODPATH=$update
+    ARCH=arm64
+    KSU=true
+    ui_print() { echo \"  \$*\"; }
+    abort() { echo \"\$*\"; exit 1; }
+    set_perm() { chmod \$4 \$1; }
+    set_perm_recursive() { :; }
+    . $update/customize.sh
+  " || return 1
+
+  local stamp
+  stamp=$(date +%s%N)
+  mkdir -p "$ROOT/removed.$stamp"
+
+  local dir
+  for dir in "$MODULES"/*/; do
+    [ -e "$dir/remove" ] && mv "$dir" "$ROOT/removed.$stamp/"
+  done
+
+  [ -d "$MODULE" ] && mv "$MODULE" "$ROOT/removed.$stamp/"
+  mv "$update" "$MODULE"
+}

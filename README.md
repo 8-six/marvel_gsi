@@ -1,99 +1,114 @@
 # marvel_gsi
 
-Módulo de KernelSU que corrige digital, SMS, toque duplo, tela, câmera e rede ao usar uma GSI no Motorola Edge 70 Fusion (`marvel`).
+KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mobile network when running a GSI on the Motorola Edge 70 Fusion (`marvel`).
 
-| Aparelho | Firmware | GSI | Root |
+| Device | Firmware | GSI | Root |
 |:---:|:---:|:---:|:---:|
-| XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, instalado ou via DSU | BakaSU |
+| XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-Testado em um único aparelho, com esta combinação. **A v1.0 do módulo único ainda não foi testada no celular.**
+The original fixes were tested on a single phone, with this combination. **v1.0, which joins them in one module, has not been tested on the phone yet.**
 
-O que vem depois da v1.0 está em [docs/ESCOPO.md](docs/ESCOPO.md).
+See [docs/SCOPE.md](docs/SCOPE.md) for what comes after v1.0.
 
-## Partes
+## Fixes
 
-| Parte | Sem ela | Com ela |
+| Fix | Without it | With it |
 |:---|:---|:---|
-| `fingerprint` | O cadastro da digital falha | Desbloqueia pela digital |
-| `sms` | SMS não chega | SMS chega, também com a tela apagada |
-| `tap-wake` | Toque duplo não responde | Acende a tela e, no bloqueio, também apaga |
-| `display` | Sem recorte da câmera, barra de status de 24 dp | Recorte, barra e cantos com as medidas da stock |
-| `camera` | Sem ultra-wide, vídeo de 352×288 | Ultra-wide, 4K na principal e 1080p nas outras |
-| `rede` | 4G e 5G podem vir bloqueados | Libera os dois, uma única vez por chip |
-| `volte` | VoLTE ativado à mão | Força o VoLTE. **Não testada**, vem desligada |
+| `fingerprint` | Enrollment fails | Fingerprint unlock works |
+| `sms` | SMS does not arrive | SMS arrives, even with the screen off |
+| `tap-wake` | Double tap does nothing | Wakes the screen, and turns it off on the lock screen |
+| `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes |
+| `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
+| `network` | 4G and 5G may be blocked | Allows both, once per SIM slot |
+| `volte` | VoLTE turned on by hand | Forces VoLTE. **Not tested**, off by default |
 
-Para desbloquear pela digital com a tela apagada, mantenha `fingerprint` e `tap-wake` ligadas.
+To unlock with your fingerprint while the screen is off, keep both `fingerprint` and `tap-wake` on.
 
-## Instalar
+## Install
 
-Para trocar a stock pelo RestlessOS do zero, siga o [guia de instalação](docs/INSTALACAO.md). Se a GSI já está no celular:
+To go from the stock ROM to RestlessOS, follow the [install guide](docs/INSTALL.md). If the GSI is already on the phone:
 
-1. Baixe o zip em [Releases](https://github.com/8-six/marvel_gsi/releases).
-2. Instale pelo gerenciador do KernelSU. Os cinco módulos antigos são removidos, e o que estava desligado continua desligado.
-3. Reinicie duas vezes: na primeira, o Android ainda refaz o índice do overlay de tela.
+1. Download the zip from [Releases](https://github.com/8-six/marvel_gsi/releases).
+2. Install it in the KernelSU manager. It removes the five old modules, and keeps off what you had turned off.
+3. Reboot twice. On the first boot, Android is still rebuilding its index of display overlays.
 
-O botão de ação do módulo mostra o estado de cada parte. O log fica em `/data/adb/modules/marvel_gsi_fix/<parte>/log.txt`.
+The Action button shows the status of each fix.
 
-Para desligar uma parte, crie o arquivo `disable` na pasta dela e reinicie. Para ligar, apague-o:
+## Configure
+
+Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot.
 
 ```bash
-su -c 'touch /data/adb/modules/marvel_gsi_fix/tap-wake/disable' # desliga
-su -c 'rm /data/adb/modules/marvel_gsi_fix/volte/disable'       # liga
+su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 ```
 
-## Compatibilidade
+| File | Default | Effect |
+|:---|:---:|:---|
+| `<fix>.enabled` | `1`, except `volte` | Turns the fix on or off |
+| `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
+| `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
+| `fingerprint.keep_mounts` | `0` | Keeps the fix if the fingerprint service restarts, but apps can see the mounts |
+| `sms.force` | `0` | Runs even if the ROM already has the fix |
 
-`[x]` funciona  `[~]` funciona com ressalva  `[ ]` não funciona  `[?]` não testado
+Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the previous boot.
 
-| | Função | Observação |
+## Compatibility
+
+`[x]` works  `[~]` works with limits  `[ ]` does not work  `[?]` not tested
+
+| | Function | Notes |
 |:---:|:---|:---|
-| `[x]` | Digital | Com `fingerprint` |
-| `[x]` | SMS | Com `sms` |
-| `[~]` | Chamadas | O VoLTE precisa ser [ativado à mão](docs/INSTALACAO.md#5-configurar) |
-| `[~]` | 4G e 5G NSA | Com `rede` |
-| `[x]` | Wi-Fi e roteador | 2,4 e 5 GHz |
-| `[x]` | Bluetooth | Testado em chamada |
+| `[x]` | Fingerprint | With `fingerprint` |
+| `[x]` | SMS | With `sms` |
+| `[~]` | Calls | VoLTE must be [turned on by hand](docs/INSTALL.md#5-configure) |
+| `[~]` | 4G and 5G NSA | With `network` |
+| `[x]` | Wi-Fi and hotspot | 2.4 and 5 GHz |
+| `[x]` | Bluetooth | Tested in a call |
 | `[x]` | GPS | |
-| `[x]` | Áudio e microfone | |
-| `[x]` | Sensor de proximidade | |
-| `[x]` | Carga rápida | |
-| `[~]` | Câmera | Com `camera`. O app precisa permitir a escolha da lente, como o Open Camera. Veja abaixo como chegar à ultra-wide |
-| `[~]` | eSIM | Ative na stock antes: os comandos do OpenEUICC são recusados pelo rádio |
-| `[~]` | Play Integrity | Só `MEETS_BASIC_INTEGRITY` |
-| `[ ]` | RCS | O app de mensagens da ROM não oferece |
-| `[?]` | Pagamento por NFC | A leitura de etiqueta funciona |
-| `[?]` | Streaming em HD | O Widevine é L1 |
+| `[x]` | Audio and microphone | |
+| `[x]` | Proximity sensor | |
+| `[x]` | Fast charging | |
+| `[~]` | Camera | With `camera`. The app must let you choose the lens, like Open Camera. See below |
+| `[~]` | eSIM | Activate it on the stock ROM first: the modem refuses the commands from OpenEUICC |
+| `[~]` | Play Integrity | Only `MEETS_BASIC_INTEGRITY` |
+| `[ ]` | RCS | The messaging app of the ROM does not offer it |
+| `[?]` | NFC payments | Reading tags works |
+| `[?]` | HD streaming | Widevine is L1 |
 
-## Limites
+### Ultra-wide in Open Camera
 
-| Parte | Limite |
+The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the switch button in Open Camera only goes between main and front. Turn on `Settings > Camera API > Camera2 API` to make it go through all three.
+
+## Limits
+
+| Fix | Limit |
 |:---|:---|
-| Todas | Só atuam em GSI com base TrebleDroid. Na stock, ficam inativas |
-| `fingerprint` | Exige o driver desta firmware. Se o serviço de digital reiniciar, só volta no próximo boot |
-| `sms` | Fica inativo se a ROM já trouxer a correção |
-| `tap-wake` | Não detecta se o celular está no bolso. Só apaga no bloqueio, em área sem notificações e acima do ícone da digital |
-| `display` | Medidas fixas para o painel de 1272×2772 |
-| `camera` | Exige o driver desta firmware |
+| All | Only work on GSIs based on TrebleDroid. They stay inactive on the stock ROM |
+| `fingerprint` | Needs the driver of this firmware. If the fingerprint service restarts, the fix only returns on the next boot |
+| `sms` | Stays idle if the ROM already has the fix |
+| `tap-wake` | Does not know when the phone is in a pocket. Turns the screen off only on the lock screen, in an area without notifications and above the fingerprint icon |
+| `display` | Fixed sizes, for the 1272×2772 panel |
+| `camera` | Needs the driver of this firmware |
 
-`fingerprint` e `display` se desligam depois de dois boots que não terminam. Uma atualização do módulo volta a ligá-las.
+`fingerprint` and `display` turn themselves off after two boots that do not finish. Updating the module turns them on again.
 
-### Ultra-wide no Open Camera
-
-As três câmeras aparecem como IDs 0 (principal), 1 (frontal) e 2 (ultra-wide). Por padrão, o botão de troca do Open Camera só alterna entre a principal e a frontal. Para alcançar a ultra-wide, ligue a API Camera2 em `Configurações > API de câmera > API Camera2`: o botão de troca passa a percorrer os três IDs.
-
-## Compilar
+## Build
 
 ```bash
-# módulos nativos
-NDK=/caminho/android-ndk-r27c ./build.sh
-
-# também recompila MarvelDisplay.apk e bar.jar
-mkdir -p local && adb pull /system/framework/framework-res.apk local/
-NDK=/caminho/android-ndk-r27c BUILD_TOOLS=/caminho/build-tools/37.0.0 ./build.sh
+make NDK=/path/to/android-ndk-r27c
+make test NDK=/path/to/android-ndk-r27c
 ```
 
-O zip sai em `dist/`. Mantenha o `id` de `module/module.prop`: com outro `id`, o KernelSU instala um segundo módulo em vez de atualizar.
+The zip goes to `dist/`. Run `make help` for the other targets.
 
-Os scripts têm um teste que roda no PC com `busybox`, sem root: `tests/modulo.sh`. Montagem, SELinux e hardware só se testam no celular.
+| Folder | Contents |
+|:---|:---|
+| `src/module` | What goes into the zip: scripts at the top, one folder per fix in `features/` |
+| `src/native` | C and C++ sources |
+| `src/display` | Sources of the display overlay and of `bar.jar` |
+| `tools` | Scripts to install the GSI from a PC |
+| `tests` | Tests that run on a PC. Mounts, SELinux and hardware can only be tested on the phone |
 
-Para publicar, suba `version` e `versionCode` e envie uma tag com a data, como `2026.12.31`. A action compila, testa e cria a release.
+Do not change the `id` in `module.prop`: KernelSU would install a second module instead of updating this one.
+
+To publish, raise `version` and `versionCode`, update `CHANGELOG.md` and push a tag with the date, like `2026.12.31`.

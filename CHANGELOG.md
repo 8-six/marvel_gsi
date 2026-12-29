@@ -1,0 +1,22 @@
+# Changelog
+
+## v1.0
+
+First release as a single module. It replaces `marvel_fps_fix`, `marvel_sms_fix`, `marvel_tap_wake`, `marvel_display_fix` and `marvel_camera_fix`.
+
+**New**
+
+- `network`: allows 4G and 5G, once per SIM slot
+- `volte`: forces VoLTE. Not tested, off by default
+- Action button with a device report
+- Settings and logs in `/data/adb/marvel_gsi_fix`, kept across updates
+- Turning off `tap-wake.finger_wake` or `tap-wake.double_tap_sleep` disables just that gesture
+
+**Fixed**
+
+- SMS: the helper restarts after a crash
+- Double tap: crashes spread over a day no longer turn it off until the next reboot
+- Double tap: the log has a size limit, and unlocked double taps query the system less often
+- Camera: checks that the patch was applied before reporting it as active
+- Display: status bar margins are no longer applied on the stock ROM
+- Fingerprint and display: updating the module turns them on again after the safety switch turned them off

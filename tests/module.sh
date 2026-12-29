@@ -1,0 +1,154 @@
+#!/bin/bash
+
+set -u
+
+ZIP=$(realpath "${1:?usage: tests/module.sh <module.zip>}")
+FAILED=0
+
+. "$(dirname "$0")/fake-android.sh"
+
+if [ "$(id -u)" = 0 ]; then
+  echo "Do not run this as root"
+  exit 1
+fi
+
+fake_android_create
+trap fake_android_remove EXIT
+
+DATA=$ROOT/data/adb/marvel_gsi_fix
+CONFIG=$DATA/config
+STATE=$DATA/state
+LOGS=$DATA/logs
+
+check() {
+  if eval "$2"; then
+    echo "ok      $1"
+  else
+    echo "FAILED  $1"
+    FAILED=1
+  fi
+}
+
+run_service() {
+  run_sh "$MODULE/features/$1/service.sh"
+}
+
+fake_program() {
+  printf '#!/bin/sh\n%s\n' "$2" > "$MODULE/features/$1"
+  chmod 755 "$MODULE/features/$1"
+}
+
+add_module() {
+  mkdir -p "$MODULES/$1"
+  echo "id=$1" > "$MODULES/$1/module.prop"
+}
+
+for id in marvel_fps_fix marvel_sms_fix marvel_display_fix other_module; do
+  add_module "$id"
+done
+touch "$MODULES/marvel_sms_fix/disable"
+
+install_module "$ZIP"
+
+check "install: removes only the old modules" '[ ! -d $MODULES/marvel_fps_fix ] && [ -d $MODULES/other_module ]'
+check "install: keeps an old module turned off" '[ "$(cat $CONFIG/sms.enabled)" = 0 ]'
+check "install: does not call setprop" '! grep -q setprop $CALLS'
+
+run_sh "$MODULE/post-fs-data.sh"
+check "volte starts turned off" 'grep -qx off $STATE/volte.status'
+
+echo auto > "$CONFIG/fingerprint.enabled"
+echo 1 > "$CONFIG/volte.enabled"
+touch "$STATE/network.done.0"
+install_module "$ZIP" > /dev/null
+
+check "update: turns on what the module turned off" '[ ! -e $CONFIG/fingerprint.enabled ]'
+check "update: keeps the choices of the user" '[ "$(cat $CONFIG/sms.enabled $CONFIG/volte.enabled)" = "$(printf "0\n1")" ]'
+check "update: keeps the state" '[ -e $STATE/network.done.0 ]'
+
+# The first v1.0 build, with its settings inside the module folder
+mv "$DATA" "$DATA.saved"
+mkdir -p "$MODULE"/{sms,rede,volte,camera}
+echo "camera sms rede volte" > "$MODULE/partes"
+touch "$MODULE/sms/disable" "$MODULE/rede/feito.1" "$MODULE/camera/gravou"
+install_module "$ZIP" > /dev/null
+
+check "update: moves the settings of the preview" '
+  [ "$(cat $CONFIG/sms.enabled)" = 0 ] && [ "$(cat $CONFIG/volte.enabled)" = 1 ] &&
+  [ "$(cat $CONFIG/network.enabled)" = 1 ] && [ -e $STATE/network.done.1 ] && [ -e $STATE/camera.changed ]'
+
+mv "$DATA" "$DATA.preview"
+mv "$DATA.saved" "$DATA"
+
+add_module marvel_camera_fix
+run_sh "$MODULE/post-fs-data.sh"
+
+check "boot: does not run next to an old module" 'grep -q "old module" $STATE/camera.status'
+check "boot: post-fs-data does not call setprop" '! grep -q "^setprop" $CALLS'
+mv "$MODULES/marvel_camera_fix" "$ROOT/"
+
+for _ in 1 2 3; do
+  run_sh "$MODULE/post-fs-data.sh"
+done
+
+check "boot: 2 failed boots turn off only display and fingerprint" '
+  [ "$(cat $CONFIG/display.enabled $CONFIG/fingerprint.enabled | sort -u)" = auto ] && [ ! -e $CONFIG/camera.enabled ]'
+check "boot: keeps the previous log" '[ -s $LOGS/display.log.old ]'
+
+unlink "$STATE/network.done.0"
+run_service network
+run_service network
+check "network: changes each SIM only once" '[ $(grep -c "cmd phone set" $CALLS) = 1 ]'
+
+set_prop gsm.sim.state PIN_REQUIRED,ABSENT
+touch "$STATE/network.done.1"
+run_service network
+check "network: sets up an empty slot again" '[ -e $STATE/network.done.0 ] && [ ! -e $STATE/network.done.1 ]'
+
+echo 1 > "$CONFIG/sms.enabled"
+fake_program sms/atel_ready 'echo crash; exit 3'
+run_service sms
+check "sms: gives up after 10 crashes" '[ $(grep -c crash $LOGS/sms.log) = 10 ] && grep -q ^error $STATE/sms.status'
+
+echo 0 > "$CONFIG/tap-wake.double_tap_sleep"
+fake_program tap-wake/tapwake 'echo "args: $*"; seq 3000; exit 5'
+run_service tap-wake
+check "tap-wake: keeps the exit code" 'grep -q "code 5" $LOGS/tap-wake.log'
+check "tap-wake: limits the log" '[ $(wc -l < $LOGS/tap-wake.log) -lt 500 ]'
+
+fake_program tap-wake/tapwake 'echo "args: $*"'
+run_service tap-wake
+check "tap-wake: passes the options" 'grep -qx "args: --no-sleep" $LOGS/tap-wake.log'
+
+DRIVER_COPY=$ROOT/mnt/phh/_vendor_lib64_hw_com.qti.chi.override.so
+truncate -s 4M "$DRIVER_COPY"
+ln "$DRIVER_COPY" "$ROOT/vendor/lib64/hw/com.qti.chi.override.so"
+sed -i "s/^DRIVER_SHA256=.*/DRIVER_SHA256=$(sha256sum < "$DRIVER_COPY" | cut -d' ' -f1)/" \
+  "$MODULE/features/camera/post-fs-data.sh"
+run_sh "$MODULE/features/camera/post-fs-data.sh"
+check "camera: patches the driver and checks it" 'grep -qx active $STATE/camera.status'
+
+run_sh "$MODULE/action.sh" > "$ROOT/report" 2>&1
+check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:" $ROOT/report'
+
+unlink "$ROOT/system/bin/qcom-atel-ready"
+unlink "$DRIVER_COPY"
+for feature in fingerprint display camera sms tap-wake network volte; do
+  echo 1 > "$CONFIG/$feature.enabled"
+done
+: > "$CALLS"
+
+run_sh "$MODULE/post-fs-data.sh"
+for feature in display camera sms tap-wake network volte; do
+  run_service "$feature"
+done
+
+check "stock ROM: changes nothing" '[ ! -s $CALLS ]'
+
+touch "$STATE/volte.changed"
+run_sh "$MODULE/uninstall.sh"
+check "uninstall: undoes the saved properties" 'grep -q "delete persist.dbg.volte_avail_ovr" $CALLS'
+check "uninstall: removes the data" '[ ! -e $DATA ]'
+
+[ -z "${VERBOSE:-}" ] || cat "$ROOT/report"
+exit $FAILED

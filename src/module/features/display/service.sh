@@ -1,0 +1,51 @@
+#!/system/bin/sh
+# The margins are not in the APK because Zygisk Next removes the mount inside SystemUI, which then
+# crashes in a loop when it reads them. Android drops these overlays on every boot, and SystemUI
+# reads them only when it starts.
+
+FEATURE=display
+MODDIR=${0%/*/*/*}
+. "$MODDIR/lib/common.sh"
+
+SIDE_PX=45
+BOTTOM_PX=31 # 144 px bar - 62 px icons - 2 * 31 px = 20 px on top
+
+is_gsi || exit 0
+
+# Prints when the margins were applied, in 1/100 s since boot, like /proc/<pid>/stat.
+applied_at=$(
+  CLASSPATH=$MODDIR/features/display/bar.jar app_process / Bar \
+    MarvelBarSide rounded_corner_content_padding $SIDE_PX \
+    MarvelBarBottom status_bar_bottom_aligned_margin_rotation_0 $BOTTOM_PX 2> /dev/null
+)
+
+until [ "$(getprop sys.boot_completed)" = 1 ]; do
+  sleep 1
+done
+
+systemui=$(pidof com.android.systemui)
+
+if [ -z "$applied_at" ]; then
+  log_e "could not apply the status bar margins"
+elif [ -n "$systemui" ] && [ "$(awk '{ print $22 }' "/proc/$systemui/stat")" -le "$applied_at" ]; then
+  log_i "status bar margins applied late, restarting SystemUI"
+  kill "$systemui"
+else
+  log_i "status bar margins applied"
+fi
+
+sleep 20
+boot_guard_clear
+
+case "$(get_status display)" in
+  pending*) ;;
+  *) exit 0 ;;
+esac
+
+if cmd overlay list --user 0 | grep -qF '[x] com.marvel.display.overlay'; then
+  log_i "overlay active"
+  set_status active
+else
+  log_w "overlay not applied"
+  set_status inactive "overlay not applied, reboot once more"
+fi

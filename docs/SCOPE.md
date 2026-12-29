@@ -1,0 +1,200 @@
+# Module scope
+
+Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but has not been tested on the phone. Updated on 2026-12-29.
+
+| Field | Value |
+|:---|:---|
+| Name | Marvel GSI Fix |
+| `id` | `marvel_gsi_fix` (do not change it once published) |
+| Zip | `marvel-gsi-fix-<version>.zip` |
+| Device | Only the `marvel` (XT2605-3), firmware A171SWEH.36-31-2 |
+| Tested ROM | RestlessOS 17.0.0-202611021750, based on TrebleDroid and GrapheneOS |
+
+**Confidence:** `high` = already works in the old modules, or is just a script; `medium` = the mechanism is confirmed in code or documentation, but not on the phone; `low` = it is not known if the device offers it.
+
+## Versions
+
+| Version | Goal | Condition to publish |
+|:---|:---|:---|
+| v1.0 | Join everything without losing what already works | Boot and the five original fixes tested on the phone |
+| v1.1 | Settings screen, fingerprint recovery and, last, the Vector extra | v1.0 is stable |
+| v1.2 | Display, charging and touch settings | The controls are found in the driver |
+
+### v1.0
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Fingerprint, SMS, double tap, display and camera | One folder per fix, in separate processes: one failure does not stop the others | high |
+| Different firmware or sensor | Only the affected fix stays inactive. The installation continues | high |
+| Turning a fix off | `config/<fix>.enabled` in `/data/adb/marvel_gsi_fix`, kept across updates | high |
+| Safety switch after two unfinished boots | Per fix, for fingerprint and display | high |
+| Migration | The installer marks the five old modules for removal | medium |
+| Uninstall | `uninstall.sh` undoes the persistent properties that the module saved | medium |
+| 4G and 5G on both SIMs | `cmd phone set-allowed-network-types-for-users`, once per SIM. Skips an empty slot, which returns an error | high |
+| VoLTE available | `persist.dbg.volte_avail_ovr`, which TrebleDroid also uses. `cmd phone cc` was refused even with root. Off by default | low |
+| Auxiliary cameras | `persist.sys.phh.include_all_cameras=true`, the same switch as TrebleDroid. Already on in the test phone | high |
+| SMS: restart the helper if it crashes | Loop with a limit | high |
+| Double tap: reset the crash count | It used to give up after 10 crashes in the same boot, even spread out | high |
+| Double tap: fewer queries | While unlocked, one `dumpsys` every 3 s at most | medium |
+| Log size limit | The double tap log grew on every gesture | high |
+| Status in the module list | KernelSU's `override.description`, like "5 of 5 fixes active". Not checked on BakaSU | medium |
+| Update notice | `updateJson`, from the latest release. Only works once a release is published | medium |
+| Report | `action.sh`, see below | high |
+| Conflict warning | The report and the installer point out the cases in "Other modules" | high |
+
+**The report shows:** the status of each fix; firmware and ROM; RKP; IMS; `secure app spawning`, which breaks root; `/metadata` on `tmpfs`; memory, temperature and battery. It never shows IMEI, phone number, account or serial number.
+
+### v1.1
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Settings screen | `webroot/`, opened by the manager. It is the only screen: it also controls the Vector extra, so no other app needs root | medium |
+| Fingerprint returns if the service restarts | Do the mounts again. Today it only returns on the next boot | medium |
+| Vector extra, last | Separate, optional APK. Starts with the fingerprint text. Candidates: double tap without `dumpsys`, and pocket detection | low |
+
+### v1.2
+
+Everything off by default.
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Refresh rate | `peak_refresh_rate` and `min_refresh_rate`. The panel offers 60, 90, 120 and 144 Hz | medium |
+| Colors | Android color modes. The panel reports native, sRGB and Display P3 | medium |
+| Charge limit | `charge_control_start_threshold` and `charge_control_end_threshold` exist in `power_supply/battery`. It is not known if the driver obeys. Must return to normal if the module fails or is removed | medium |
+| Touch sensitivity | The driver has `sample`, `interpolation` and `edge`. Meaning and values unknown | low |
+| DC dimming | No control was found | low |
+| Double tap in the pocket | The driver has `pocket_mode`. To be tested | low |
+| Moto gestures | Motorola sensors | low |
+
+## RKP
+
+**Decision: leave it out for now.** Restoring the server address is not enough, because the secure chip refuses the request. The report only shows the state.
+
+RKP gets from Google the certificates that prove that a key is in the secure chip. On a GSI:
+
+- The server address is in the `remote_provisioning.hostname` property, set by the manufacturer in the system.
+- AOSP notes that a GSI replaces the `remote_provisioning.*` properties, so Motorola's value is lost.
+- If it is empty, Android treats RKP as off.
+- TrebleDroid does not set it in the files that were checked. GrapheneOS, the origin of RestlessOS, has its own server. What reaches RestlessOS is not known.
+
+**Fix tested, without success:** restoring the two stock values with `resetprop -n` in `post-fs-data`. Do not use the GrapheneOS server, which is kept for their devices.
+
+| Could improve | Does not change |
+|:---|:---|
+| Apps that use a hardware key without requiring a locked bootloader | Play Integrity `DEVICE` and `STRONG`: they require a locked bootloader |
+| Keeping `BASIC`, which requires a Google attestation root on Android 13+ | The "unlocked" state recorded in the certificate |
+
+Another lost property is `remote_provisioning.tee.rkp_only`, which tells if the device only uses RKP. The stock `product` does not set it: leave it alone.
+
+The RestlessOS README says that hardware attestation does not work on a GSI, so measure before fixing.
+
+### Measured on 2026-12-29
+
+- `hostname`, `tee.rkp_only`, `strongbox.rkp_only` and `enable_rkpd` are empty, read with root.
+- The stock ROM sets, in `/product/etc/build.prop`: `remote_provisioning.enable_rkpd=true` and `remote_provisioning.hostname=remoteprovisioning.googleapis.com`.
+- The secure chip offers RKP: `cmd remote_provisioning list` returns `default`, and `rkpdapp` is installed.
+- `ro.product.vendor.*` has Motorola's values. There is nothing to fix in the identity.
+- **Test with the stock values**, without the fake manufacturer set by a third-party module: `cmd remote_provisioning certify default` got past the network step and failed with `Failure in CSR v2 generation`.
+- The message comes from the manufacturer's KeyMint, while building the request. The cause is unknown. There are equal reports on other Qualcomm devices, without a confirmed solution, even with a locked bootloader ([#1331](https://github.com/crdroidandroid/issue_tracker/issues/1331), [#1292](https://github.com/crdroidandroid/issue_tracker/issues/1292), [#94](https://github.com/beakthoven/TrickyStoreOSS/issues/94)).
+- **Risk of turning it on anyway:** the system would keep trying an RKP that fails, which may delay or break the current attestation.
+- The secure chip answers `-18` to the request and `-100` (not implemented) to the second attempt, in the old format. `-18` is the same code as in report #1331, on another Android 17 ROM.
+- Keystore also failed with `SECURE_HW_COMMUNICATION_FAILED` when creating keys for apps, right after the RKP failure. Either attestation is broken even without RKP, or turning RKP on makes it worse: these cases still have to be separated.
+- The KeyMint service only mentions these system properties: `ro.boot.vbmeta.device_state`, `ro.build.version.release` and `ro.build.version.security_patch`. Setting the real bootloader state and the stock date on a running system did not change the error.
+- StrongBox is not an alternative: the vendor only starts it with `ro.boot.strongbox_support=true`. Do not force it.
+- **Closed on the module side.** To reopen: run the same `csr` on the stock ROM with the bootloader unlocked. If it also fails there, the GSI is not the cause.
+- The `BASIC` in the README has to be measured again without modules that change attestation.
+
+## Similar problems, already checked
+
+| Problem | Situation |
+|:---|:---|
+| Version and security date that the secure chip receives | TrebleDroid already handles them in `rw-system.sh`. Leave them alone |
+| Video profiles | TrebleDroid points to a file that does not exist on this device. The camera fix already corrects it |
+| "Device is not certified" by Google | Solved by registering on Google's site, not by a module |
+| Widevine | It is L1 in the README. HD streaming has not been tested |
+| Bluetooth AAC audio, USB headphones, taking photos inside apps | There are reports on RestlessOS (#253, #256, #261). Test before adding anything |
+
+## Other modules
+
+This module does not need any other: it does its own mounts and uses `skip_mount`.
+
+| Module | Advice | Reason |
+|:---|:---|:---|
+| The five old `marvel_*` | Remove | The fixes would be applied twice |
+| More than one metamodule | Do not use | KernelSU [accepts only one](https://kernelsu.org/guide/metamodule.html) |
+| NoMount-Suite | Careful: exclude the mounts of this module | It [takes over the mounts of other modules](https://github.com/Bouteillepleine/NoMount-Suite) and undoes them |
+| Zygisk Next | Can be used | It undoes mounts in some processes. The display fix was made with that in mind |
+| `hosts` blockers | Only one | Re-Malwack [asks not to combine it with AdAway](https://github.com/ZG089/Re-Malwack) |
+| TrickyStore and similar | Not recommended | They intercept keys and attestation, and prevent a reliable diagnosis |
+| Generic "performance", thermal and `build.prop` modules | Do not use | They may fight for the same properties. See "Out of scope" |
+
+### Root suite
+
+Checked on 2026-12-29. Only the first line was tested on this device.
+
+| Part | Choice | Reason |
+|:---|:---|:---|
+| Root | BakaSU 4.2.0-rc3 with the Wild r23 kernel, as in the guide | It is the tested pair. App and kernel must come from the same release |
+| Alternative | Official [KernelSU](https://github.com/tiann/KernelSU/releases) | The original project, with a recent fix for Android 17. Requires a new boot image and testing everything |
+| Metamodule | None, or just one | This module does not need it. [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) was archived in October |
+| Zygisk | None, or just one | [Zygisk Next 1.5.4](https://github.com/Dr-TSNG/ZygiskNext/releases) requires UAPI 7, and this root has 6. [NeoZygisk 2.4](https://github.com/JingMatrix/NeoZygisk/releases) mentions Android 17 |
+| Xposed | [Vector](https://github.com/JingMatrix/Vector/releases), only if a module needs it | Mentions Android 17 |
+
+## Under investigation
+
+| Problem | Hypothesis | Missing |
+|:---|:---|:---|
+| After a reboot, an app that keeps a key tied to the fingerprint fails until the password is typed | The fingerprint is accepted, but the key is no longer in the Android Keystore (`KeyNotFound`). The app was in the list of a module that intercepts keys, the main suspect | Enroll the fingerprint in the app again without that module, reboot and compare |
+| HD streaming, USB headphones, Bluetooth AAC, photos inside apps | Not tested on this device | Test |
+
+### Fingerprint sheet over the 3-button bar
+
+Measured on 2026-12-29, with a screen height of 2772 px:
+
+| Element | Vertical position |
+|:---|:---|
+| Icon, over the sensor | 2398 to 2610 |
+| Navigation bar | 2637 to 2772 |
+| Help text (`indicator`) | 2678 to 2722, inside the bar |
+
+- The sensor and the bar have consistent sizes. The display fix is not involved.
+- The cause is the SystemUI layout: the text is 24 dp below the icon, without considering the bar. There are only 27 px between them.
+- Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), not in a dimension that the module could replace, as it does with the status bar.
+- **Out of the main module.** The right place to fix it is the ROM.
+- **Optional extra, in v1.1:** a separate APK for Vector, with only SystemUI in its scope. After each layout, if the text is inside the bar, it moves up to the free space between 2330 and 2398, with `setTranslationY`. It does not move the icon or the sensor area. Any error must be ignored, so SystemUI does not crash. Without Vector, the APK does nothing.
+
+## Risks in v1.0
+
+- **Boot time:** KernelSU waits up to 10 s for `post-fs-data.sh`. With everything in one module, measure the total of fingerprint, display and camera. The report shows it.
+- **`setprop` in `post-fs-data`:** it can block the boot. Use `resetprop -n`.
+- **Duplicates:** if an old module is still active, the mounts happen twice. Each fix checks this first.
+
+## Out of scope
+
+| Item | Reason |
+|:---|:---|
+| Forging attestation or using leaked keys | It forges the identity of another device, and Google revokes the keys |
+| Stock fingerprint in the system | It does not change `DEVICE`, and may affect the boot and updates |
+| eSIM and RCS | The modem refuses the commands, and RCS depends on the messaging app |
+| IMS APK | It is third-party, and the ROM already installs it |
+| Dolby, Moto camera, Smart Connect, Moto AI | They depend on Motorola's system |
+| Turning off thermal control, cleaning RAM, `build.prop` lists | They make things worse or have no effect |
+
+## Data to collect
+
+```bash
+# TrebleDroid options
+adb shell "getprop | grep -E 'persist.sys.phh|persist.dbg'"
+
+# Display, charging and touch: only names and rates
+adb shell "dumpsys display | grep -oE '(fps|peakRefreshRate|vsync)=[0-9.]+' | sort -u"
+adb shell "su -c 'ls /sys/class/touchscreen/primary/ /sys/class/power_supply/*/ /sys/class/backlight/*/'"
+```
+
+## Sources
+
+- RKP: [a GSI replaces the properties, and the order in which the identity is read](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/keymint/aidl/vts/functional/KeyMintAidlTestBase.cpp), [empty means off](https://android.googlesource.com/platform/packages/modules/RemoteKeyProvisioning/+/8e62152), [where the property is read](https://android.googlesource.com/platform/packages/modules/RemoteKeyProvisioning/+/refs/heads/main/app/src/com/android/rkpdapp/utils/Settings.java), [documentation](https://source.android.com/docs/core/ota/modular-system/remote-key-provisioning)
+- [Play Integrity levels](https://developer.android.com/google/play/integrity/verdicts)
+- TrebleDroid: [app options](https://github.com/TrebleDroid/treble_app/blob/master/app/src/main/java/me/phh/treble/app/Misc.kt), [`rw-system.sh`](https://github.com/TrebleDroid/device_phh_treble/blob/android-17.0/rw-system.sh)
+- [KernelSU modules](https://kernelsu.org/guide/module.html)
+- [RestlessOS](https://github.com/cawilliamson/treble_restlessos)

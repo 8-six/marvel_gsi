@@ -1,24 +1,41 @@
-# Uma tag publica a release. Disparada à mão, a action cria só um rascunho.
 name: Release
+
 on:
   push:
     tags: ['*']
   workflow_dispatch:
+
 permissions:
   contents: write
+
+env:
+  NDK_VERSION: 27.2.12479018
+
 jobs:
   release:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v7
-      - name: Compilar
+
+      - name: Install the tools
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018' > /dev/null || [ -d "$ANDROID_HOME/ndk/27.2.12479018" ]
-          NDK="$ANDROID_HOME/ndk/27.2.12479018" ./build.sh
-      - name: Publicar
+          sudo apt-get install -y busybox-static zip > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null \
+            || [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]
+          echo "NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make all update-json
+
+      - name: Test
+        run: make test
+
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          RASCUNHO: ${{ github.ref_type != 'tag' }}
+          DRAFT: ${{ github.ref_type != 'tag' }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --target "$GITHUB_SHA" --draft="$RASCUNHO" \
-            --title "$GITHUB_REF_NAME" --generate-notes dist/*.zip dist/SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --target "$GITHUB_SHA" --draft="$DRAFT" \
+            --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md \
+            dist/*.zip dist/SHA256SUMS dist/update.json dist/CHANGELOG.md
