@@ -39,6 +39,7 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 | Logs com tamanho limitado | O do toque duplo cresce a cada gesto | alta |
 | Estado na lista de módulos | `override.description` do KernelSU, por exemplo "5 de 5 ativas". Conferir se o BakaSU aceita | média |
 | Diagnóstico | `action.sh`, abaixo | alta |
+| Aviso de conflito | O diagnóstico e o instalador apontam os casos da seção "Convivência com outros módulos" | alta |
 
 **O diagnóstico mostra:** estado de cada correção; firmware, ROM e se são as testadas; RKP; IMS ativo; `secure app spawning`, que quebra o root; `/metadata` em `tmpfs`; memória, temperatura e bateria. Nunca mostra IMEI, número, conta ou número de série.
 
@@ -107,6 +108,28 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 | "Dispositivo não certificado" no Google | Resolve-se pelo registro no site do Google, não por módulo |
 | Widevine | É L1 no README. HD em streaming ainda não testado |
 | Som por Bluetooth AAC, fone USB, foto dentro de apps | Há relatos na RestlessOS (#253, #256, #261). Testar antes de incluir algo |
+
+## Convivência com outros módulos
+
+O pacote não exige nenhum outro módulo: ele faz as próprias montagens e usa `skip_mount`.
+
+| Módulo | Orientação | Motivo |
+|:---|:---|:---|
+| Os cinco `marvel_*` antigos | Remover | As correções seriam aplicadas duas vezes |
+| Mais de um metamódulo | Não usar | O KernelSU [aceita só um](https://kernelsu.org/guide/metamodule.html) |
+| NoMount-Suite | Cuidado: manter as montagens deste módulo fora dele | Ele [assume as montagens feitas por outros módulos](https://github.com/Bouteillepleine/NoMount-Suite) e as desfaz |
+| Zygisk Next | Pode usar | Desfaz montagens em alguns processos. `marvel-display` já foi feito para isso |
+| Bloqueador por `hosts` | Um só | O Re-Malwack [pede para não combinar com o AdAway](https://github.com/ZG089/Re-Malwack) |
+| TrickyStore e semelhantes | Não recomendado | Interceptam chaves e atestação, e impedem um diagnóstico confiável |
+| "Performance", térmico e `build.prop` genéricos | Não usar | Podem disputar as mesmas propriedades. Ver "Fora do escopo" |
+
+## Em investigação
+
+| Problema | Hipótese | Falta |
+|:---|:---|:---|
+| Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A chave não sobrevive ao reinício. Um módulo que gera chaves em software é suspeito, mas a GSI não está descartada | Refazer a digital do app sem esses módulos, reiniciar e comparar |
+| RKP | Ver a seção acima | Código de erro e propriedades que o KeyMint lê |
+| Streaming em HD, fone USB, Bluetooth AAC, foto dentro de apps | Não testados neste aparelho | Testar |
 
 ## Riscos a tratar na v1.0
 
