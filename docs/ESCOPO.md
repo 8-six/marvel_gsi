@@ -17,7 +17,7 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 | Versão | Objetivo | Condição para publicar |
 |:---|:---|:---|
 | v1.0 | Juntar tudo, sem perder nada do que já funciona | Boot e as cinco correções testados no celular |
-| v1.1 | RKP e tela de configurações | Saídas da seção "Dados a coletar" |
+| v1.1 | Tela de configurações e recuperação da digital | v1.0 estável |
 | v1.2 | Ajustes de tela, carga e toque | Controles encontrados no driver |
 
 ### v1.0
@@ -46,8 +46,6 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 
 | Item | Como | Certeza |
 |:---|:---|:---:|
-| RKP | Definir `remote_provisioning.hostname` se estiver vazia. Ver abaixo | média |
-| Identidade para atestação | Conferir se `ro.product.vendor.*` traz os valores reais. Só corrigir se não trouxer | média |
 | Tela de configurações | `webroot/`, com um botão por correção | média |
 | Aviso de versão nova | `updateJson`, gerado pela action de release | média |
 | Digital volta se o serviço reiniciar | Refazer as montagens, hoje só no próximo boot | média |
@@ -68,6 +66,8 @@ Tudo desligado por padrão.
 
 ## RKP
 
+**Decisão: não incluir por enquanto.** Repor o endereço não basta, porque o chip seguro recusa o pedido. O diagnóstico só mostra o estado.
+
 O RKP busca no Google os certificados que provam que uma chave está no chip seguro. O caso da GSI:
 
 - O endereço do servidor fica na propriedade `remote_provisioning.hostname`, definida pelo fabricante no sistema.
@@ -75,7 +75,7 @@ O RKP busca no Google os certificados que provam que uma chave está no chip seg
 - Se ela ficar vazia, o Android considera o RKP desligado.
 - O TrebleDroid não a define nos arquivos consultados. O GrapheneOS, origem da RestlessOS, tem servidor próprio. Falta ver o que chega à RestlessOS.
 
-**Correção proposta:** se estiver vazia, repor os dois valores da stock com `resetprop -n` em `post-fs-data`. Não usar o servidor do GrapheneOS, que é mantido para os aparelhos deles.
+**Correção testada, sem sucesso:** repor os dois valores da stock com `resetprop -n` em `post-fs-data`. Não usar o servidor do GrapheneOS, que é mantido para os aparelhos deles.
 
 | Pode melhorar | Não muda |
 |:---|:---|
@@ -92,9 +92,11 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 - A stock define, em `/product/etc/build.prop`: `remote_provisioning.enable_rkpd=true` e `remote_provisioning.hostname=remoteprovisioning.googleapis.com`.
 - O chip seguro oferece RKP: `cmd remote_provisioning list` devolve `default`, e o `rkpdapp` está instalado.
 - `ro.product.vendor.*` traz os valores da Motorola. Não há o que corrigir na identidade.
-- **A medição não é limpa:** havia módulos de terceiros que alteram a atestação. Repetir sem eles antes de concluir.
-
-**Conflito:** se houver um módulo que intercepta a atestação, como o TrickyStore, a parte de RKP deve ficar inativa e avisar no diagnóstico.
+- **Teste com os valores da stock**, sem o fabricante falso que um módulo de terceiros definia: `cmd remote_provisioning certify default` passou da etapa de rede e falhou com `Failure in CSR v2 generation`.
+- A mensagem vem do KeyMint do fabricante, ao montar o pedido. A causa é desconhecida. Há relatos iguais em outros aparelhos Qualcomm, sem solução confirmada, até com bootloader fechado ([#1331](https://github.com/crdroidandroid/issue_tracker/issues/1331), [#1292](https://github.com/crdroidandroid/issue_tracker/issues/1292), [#94](https://github.com/beakthoven/TrickyStoreOSS/issues/94)).
+- **Risco de ligar assim mesmo:** o sistema passaria a tentar um RKP que falha, o que pode atrasar ou quebrar a atestação atual.
+- Para reabrir: código de erro do KeyMint no `logcat`, ou o mesmo teste na stock com o bootloader aberto.
+- O `BASIC` do README precisa ser medido de novo sem módulos que alteram a atestação.
 
 ## Problemas parecidos, já verificados
 
@@ -126,11 +128,6 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 ## Dados a coletar
 
 ```bash
-# RKP: vazio na primeira linha indica RKP desligado
-adb shell getprop remote_provisioning.hostname
-adb shell "su -c 'cmd remote_provisioning list'"
-adb shell "getprop | grep -E 'ro.product.(vendor\.)?(brand|device|name|manufacturer|model)|for_attestation'"
-
 # opções do TrebleDroid
 adb shell "getprop | grep -E 'persist.sys.phh|persist.dbg'"
 
