@@ -8,6 +8,8 @@ Módulos de KernelSU que corrigem digital, SMS, toque duplo, tela e câmera ao u
 
 Testado em um único aparelho, com esta combinação.
 
+O plano para juntar tudo em um módulo só está em [docs/ESCOPO.md](docs/ESCOPO.md).
+
 ## Módulos
 
 | Módulo | Sem ele | Com ele |

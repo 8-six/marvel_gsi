@@ -1,0 +1,139 @@
+# Escopo do módulo único
+
+Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ainda.** Atualizado em 29/12/2026.
+
+| Campo | Valor |
+|:---|:---|
+| Nome | Marvel GSI Fix |
+| `id` | `marvel_gsi_fix` (não mudar depois de publicado) |
+| Zip | `marvel-gsi-fix-<versão>.zip`, no lugar dos cinco atuais |
+| Aparelho | Só o `marvel` (XT2605-3), firmware A171SWEH.36-31-2 |
+| ROM testada | RestlessOS 17.0.0-202611021750, base TrebleDroid e GrapheneOS |
+
+**Certeza:** `alta` = já funciona nos módulos atuais ou é só script; `média` = mecanismo confirmado em código ou documentação, falta testar no celular; `baixa` = falta descobrir se o aparelho oferece.
+
+## Versões
+
+| Versão | Objetivo | Condição para publicar |
+|:---|:---|:---|
+| v1.0 | Juntar tudo, sem perder nada do que já funciona | Boot e as cinco correções testados no celular |
+| v1.1 | RKP e tela de configurações | Saídas da seção "Dados a coletar" |
+| v1.2 | Ajustes de tela, carga e toque | Controles encontrados no driver |
+
+### v1.0
+
+| Item | Como | Certeza |
+|:---|:---|:---:|
+| Digital, SMS, toque duplo, tela e câmera | Uma subpasta por correção, em processos separados: a falha de uma não para as outras | alta |
+| Firmware ou sensor diferente | Só a parte afetada fica inativa. A instalação não aborta | alta |
+| Desligar uma correção | Arquivo `<parte>/disable`, preservado nas atualizações | alta |
+| Trava de dois boots sem concluir | Por parte, para digital e tela, como hoje | alta |
+| Migração | O instalador marca os cinco módulos antigos para remoção | média |
+| Desinstalação | `uninstall.sh` desfaz as opções persistentes que o módulo gravou | média |
+| 4G e 5G nos dois chips | `cmd phone set-allowed-network-types-for-users`, uma única vez, para respeitar escolhas posteriores | média |
+| VoLTE disponível | `persist.dbg.volte_avail_ovr`, que o TrebleDroid também usa, ou `cmd phone cc` | média |
+| Câmeras auxiliares | `persist.sys.phh.include_all_cameras=true`, a mesma opção do TrebleDroid | média |
+| SMS: reiniciar o ajudante se ele cair | Laço com limite de tentativas | alta |
+| Toque duplo: zerar a contagem de falhas | Hoje desiste após 10 quedas no mesmo boot, mesmo espaçadas | alta |
+| Toque duplo: menos consultas | Evitar o `dumpsys` com a tela desbloqueada | média |
+| Logs com tamanho limitado | O do toque duplo cresce a cada gesto | alta |
+| Estado na lista de módulos | `override.description` do KernelSU, por exemplo "5 de 5 ativas". Conferir se o BakaSU aceita | média |
+| Diagnóstico | `action.sh`, abaixo | alta |
+
+**O diagnóstico mostra:** estado de cada correção; firmware, ROM e se são as testadas; RKP; IMS ativo; `secure app spawning`, que quebra o root; `/metadata` em `tmpfs`; memória, temperatura e bateria. Nunca mostra IMEI, número, conta ou número de série.
+
+### v1.1
+
+| Item | Como | Certeza |
+|:---|:---|:---:|
+| RKP | Definir `remote_provisioning.hostname` se estiver vazia. Ver abaixo | média |
+| Identidade para atestação | Conferir se `ro.product.vendor.*` traz os valores reais. Só corrigir se não trouxer | média |
+| Tela de configurações | `webroot/`, com um botão por correção | média |
+| Aviso de versão nova | `updateJson`, gerado pela action de release | média |
+| Digital volta se o serviço reiniciar | Refazer as montagens, hoje só no próximo boot | média |
+
+### v1.2
+
+Tudo desligado por padrão.
+
+| Item | Como | Certeza |
+|:---|:---|:---:|
+| Fluidez da tela | `peak_refresh_rate` e `min_refresh_rate` | média |
+| Cores | Modos do Android ou saturação do SurfaceFlinger | baixa |
+| Limite de carga | Controle do driver. Precisa voltar ao normal se o módulo falhar ou sair | baixa |
+| Sensibilidade do toque e DC dimming | Controle do driver | baixa |
+| Gestos Moto e toque duplo no bolso | Sensores da Motorola e de proximidade | baixa |
+
+## RKP
+
+O RKP busca no Google os certificados que provam que uma chave está no chip seguro. O caso da GSI:
+
+- O endereço do servidor fica na propriedade `remote_provisioning.hostname`, definida pelo fabricante no sistema.
+- O AOSP registra que a GSI substitui as propriedades `remote_provisioning.*`. O valor da Motorola, portanto, se perde.
+- Se ela ficar vazia, o Android considera o RKP desligado.
+- O TrebleDroid não a define nos arquivos consultados. O GrapheneOS, origem da RestlessOS, tem servidor próprio. Falta ver o que chega à RestlessOS.
+
+**Correção proposta:** se estiver vazia, definir o servidor do Google (`remoteprovisioning.googleapis.com`, a conferir na stock) com `resetprop -n` em `post-fs-data`. Não usar o servidor do GrapheneOS, que é mantido para os aparelhos deles.
+
+| Pode melhorar | Não muda |
+|:---|:---|
+| Apps que usam chave de hardware sem exigir bootloader fechado | `DEVICE` e `STRONG` do Play Integrity: exigem bootloader fechado |
+| Manter o `BASIC`, que no Android 13+ exige raiz de atestação do Google | O estado "desbloqueado" gravado no certificado |
+
+Outra propriedade perdida é `remote_provisioning.tee.rkp_only`, que indica se o aparelho só usa RKP. O valor certo precisa sair da stock: não supor.
+
+O README da RestlessOS diz que a atestação por hardware não funciona em GSI. Por isso, medir antes de corrigir.
+
+## Problemas parecidos, já verificados
+
+| Problema | Situação |
+|:---|:---|
+| Versão e data de segurança que o chip seguro recebe | O TrebleDroid já trata em `rw-system.sh`. Não mexer |
+| Perfis de vídeo | O TrebleDroid aponta para um arquivo que não existe neste aparelho. O módulo de câmera já corrige |
+| "Dispositivo não certificado" no Google | Resolve-se pelo registro no site do Google, não por módulo |
+| Widevine | É L1 no README. HD em streaming ainda não testado |
+| Som por Bluetooth AAC, fone USB, foto dentro de apps | Há relatos na RestlessOS (#253, #256, #261). Testar antes de incluir algo |
+
+## Riscos a tratar na v1.0
+
+- **Tempo de boot:** o KernelSU espera no máximo 10 s pelo `post-fs-data.sh`. Com tudo em um módulo, medir a soma de digital, tela e câmera.
+- **`setprop` em `post-fs-data`:** pode travar o boot. Usar `resetprop -n`.
+- **Duplicidade:** se um módulo antigo continuar ativo, as montagens ocorrem duas vezes. Cada parte deve conferir antes de agir.
+
+## Fora do escopo
+
+| Item | Motivo |
+|:---|:---|
+| Falsificar atestação ou usar chaves vazadas | Forja a identidade de outro aparelho, e o Google revoga as chaves |
+| Fingerprint da stock no sistema | Não muda o `DEVICE` e pode afetar boot e atualizações |
+| eSIM e RCS | O rádio recusa os comandos, e o RCS depende do app de mensagens |
+| APK de IMS | É de terceiros, e a ROM já o instala |
+| Dolby, câmera Moto, Smart Connect, Moto AI | Dependem do sistema da Motorola |
+| Desligar controle térmico, limpar RAM, listas de `build.prop` | Pioram ou não têm efeito |
+
+## Dados a coletar
+
+```bash
+# RKP: vazio na primeira linha indica RKP desligado
+adb shell getprop remote_provisioning.hostname
+adb shell "su -c 'cmd remote_provisioning list'"
+adb shell "getprop | grep -E 'ro.product.(vendor\.)?(brand|device|name|manufacturer|model)|for_attestation'"
+
+# valores da stock, no build.prop da firmware ou com a stock instalada
+adb shell "getprop | grep remote_provisioning"
+
+# opções do TrebleDroid
+adb shell "getprop | grep -E 'persist.sys.phh|persist.dbg'"
+
+# tela, carga e toque: só nomes e taxas
+adb shell "dumpsys display | grep -oE '(fps|peakRefreshRate|vsync)=[0-9.]+' | sort -u"
+adb shell "su -c 'ls /sys/class/touchscreen/primary/ /sys/class/power_supply/*/ /sys/class/backlight/*/'"
+```
+
+## Fontes
+
+- RKP: [a GSI substitui as propriedades, e a ordem de leitura da identidade](https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/main/security/keymint/aidl/vts/functional/KeyMintAidlTestBase.cpp), [vazia significa desligado](https://android.googlesource.com/platform/packages/modules/RemoteKeyProvisioning/+/8e62152), [leitura da propriedade](https://android.googlesource.com/platform/packages/modules/RemoteKeyProvisioning/+/refs/heads/main/app/src/com/android/rkpdapp/utils/Settings.java), [documentação](https://source.android.com/docs/core/ota/modular-system/remote-key-provisioning)
+- [Níveis do Play Integrity](https://developer.android.com/google/play/integrity/verdicts)
+- TrebleDroid: [opções do app](https://github.com/TrebleDroid/treble_app/blob/master/app/src/main/java/me/phh/treble/app/Misc.kt), [`rw-system.sh`](https://github.com/TrebleDroid/device_phh_treble/blob/android-17.0/rw-system.sh)
+- [Módulos do KernelSU](https://kernelsu.org/guide/module.html)
+- [RestlessOS](https://github.com/cawilliamson/treble_restlessos)
