@@ -98,8 +98,9 @@ O README da RestlessOS diz que a atestação por hardware não funciona em GSI. 
 - **Risco de ligar assim mesmo:** o sistema passaria a tentar um RKP que falha, o que pode atrasar ou quebrar a atestação atual.
 - O chip seguro responde `-18` ao pedido e `-100` (não implementado) na segunda tentativa, em formato antigo. O `-18` é o mesmo código do relato #1331, em outra ROM com Android 17.
 - O keystore também falhou com `SECURE_HW_COMMUNICATION_FAILED` ao criar chaves para apps, logo após a falha do RKP. A atestação está quebrada mesmo sem o RKP, ou piora com ele ligado: falta separar.
-- O serviço do KeyMint cita só estas propriedades do sistema: `ro.boot.vbmeta.device_state`, `ro.build.version.release` e `ro.build.version.security_patch`. A primeira dizia `locked` com o bootloader aberto. Falta testar com o valor real.
-- Para reabrir: esse teste, ou o mesmo `csr` na stock com o bootloader aberto.
+- O serviço do KeyMint cita só estas propriedades do sistema: `ro.boot.vbmeta.device_state`, `ro.build.version.release` e `ro.build.version.security_patch`. Trocar o estado do bootloader para o real e a data para a da stock, com o sistema ligado, não mudou o erro.
+- O StrongBox não serve de alternativa: o vendor só o inicia com `ro.boot.strongbox_support=true`. Não forçar.
+- **Encerrado do lado do módulo.** Para reabrir: o mesmo `csr` na stock com o bootloader aberto. Se falhar lá também, a GSI não é a causa.
 - O `BASIC` do README precisa ser medido de novo sem módulos que alteram a atestação.
 
 ## Problemas parecidos, já verificados
@@ -126,12 +127,23 @@ O pacote não exige nenhum outro módulo: ele faz as próprias montagens e usa `
 | TrickyStore e semelhantes | Não recomendado | Interceptam chaves e atestação, e impedem um diagnóstico confiável |
 | "Performance", térmico e `build.prop` genéricos | Não usar | Podem disputar as mesmas propriedades. Ver "Fora do escopo" |
 
+### Suíte de root
+
+Conferido em 29/12/2026. Só a primeira linha foi testada neste aparelho.
+
+| Parte | Escolha | Motivo |
+|:---|:---|:---|
+| Root | BakaSU 4.2.0-rc3 com o kernel Wild r23, como no guia | É o par testado. App e kernel precisam ser da mesma release |
+| Alternativa | [KernelSU](https://github.com/tiann/KernelSU/releases) oficial | Projeto de origem, com correção recente para o Android 17. Exige refazer o boot e testar tudo |
+| Metamódulo | Nenhum, ou um só | Este módulo não precisa. O [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) foi arquivado em outubro |
+| Zygisk | Nenhum, ou um só | O [Zygisk Next 1.5.4](https://github.com/Dr-TSNG/ZygiskNext/releases) exige UAPI 7, e este root tem a 6. O [NeoZygisk 2.4](https://github.com/JingMatrix/NeoZygisk/releases) cita Android 17 |
+| Xposed | [Vector](https://github.com/JingMatrix/Vector/releases), só se algum módulo pedir | Cita Android 17 |
+
 ## Em investigação
 
 | Problema | Hipótese | Falta |
 |:---|:---|:---|
 | Depois de reiniciar, app que guarda chave ligada à digital falha até digitar a senha | A digital é aceita, mas a chave não existe mais no Android Keystore (`KeyNotFound`). O app estava na lista de um módulo que intercepta chaves, principal suspeito | Refazer a digital do app sem esse módulo, reiniciar e comparar |
-| RKP | Ver a seção acima | Testar com o estado real do bootloader |
 | Streaming em HD, fone USB, Bluetooth AAC, foto dentro de apps | Não testados neste aparelho | Testar |
 
 ## Riscos a tratar na v1.0
