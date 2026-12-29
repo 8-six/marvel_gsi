@@ -1,6 +1,0 @@
-id=marvel_tap_wake
-name=Marvel GSI Fix: Double Tap
-version=v0.2
-versionCode=3
-author=8-six
-description=[Edge 70 Fusion, GSI] Toque duplo acorda a tela e apaga na tela de bloqueio. O dedo na area da digital tambem acorda.

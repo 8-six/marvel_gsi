@@ -76,11 +76,15 @@ static char *saida(const char *cmd) {
   b[n] = 0;
   return b;
 }
+// Com a tela desbloqueada, toques duplos sao comuns: consulta o bloqueio no maximo a cada 3 s.
+enum { PAUSA_DESBLOQUEADO_MS = 3000 };
+static long desbloqueado_ate;
 // Qualquer duvida conta como "nao": apagar no meio do PIN e pior do que ignorar o gesto.
-static int area_vazia_do_bloqueio(int y) {
-  if (y >= Y_DIGITAL) return 0;
+static int area_vazia_do_bloqueio(int y, long ms) {
+  if (y >= Y_DIGITAL || ms < desbloqueado_ate) return 0;
   char *s = saida("dumpsys window policy");
-  if (!strstr(s, " showing=true") || !strstr(s, " occluded=false")) return 0;
+  if (!strstr(s, " showing=true")) { desbloqueado_ate = ms + PAUSA_DESBLOQUEADO_MS; return 0; }
+  if (!strstr(s, " occluded=false")) return 0;
   // O SystemUI desliga USER_ACTIVITY so no bloqueio com o painel fechado, e poe SECURE no PIN.
   s = saida("dumpsys window NotificationShade");
   if (!strstr(s, "if=INPUT_FEATURE_DISABLE_USER_ACTIVITY userActivityTimeout=") || strstr(s, " SECURE ")) return 0;
@@ -105,7 +109,7 @@ static void ler_painel(int fd, int u) {
     if (ms - ini.ms > TOQUE_MAX_MS || abs(x - ini.x) > FOLGA || abs(y - ini.y) > FOLGA) { ant.ms = 0; continue; }
     if (ant.ms && ini.ms - ant.ms <= INTERVALO_MAX_MS && abs(x - ant.x) <= FOLGA && abs(y - ant.y) <= FOLGA) {
       ant.ms = 0;
-      if (area_vazia_do_bloqueio(y)) tecla(u, KEY_SLEEP);
+      if (area_vazia_do_bloqueio(y, ms)) tecla(u, KEY_SLEEP);
     } else { ant.x = x; ant.y = y; ant.ms = ms; }
   }
 }

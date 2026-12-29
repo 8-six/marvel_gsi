@@ -1,6 +1,0 @@
-id=marvel_fps_fix
-name=Marvel GSI Fix: Fingerprint
-version=v0.4.1
-versionCode=5
-author=8-six
-description=[Edge 70 Fusion, GSI] Acende a tela durante a leitura da digital (sensor Egis EL721). Exige a firmware A171SWEH.36-31-2.
