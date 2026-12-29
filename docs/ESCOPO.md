@@ -30,9 +30,9 @@ Plano para juntar os cinco módulos em um só. **Nada daqui foi implementado ain
 | Trava de dois boots sem concluir | Por parte, para digital e tela, como hoje | alta |
 | Migração | O instalador marca os cinco módulos antigos para remoção | média |
 | Desinstalação | `uninstall.sh` desfaz as opções persistentes que o módulo gravou | média |
-| 4G e 5G nos dois chips | `cmd phone set-allowed-network-types-for-users`, uma única vez, para respeitar escolhas posteriores | média |
-| VoLTE disponível | `persist.dbg.volte_avail_ovr`, que o TrebleDroid também usa, ou `cmd phone cc` | média |
-| Câmeras auxiliares | `persist.sys.phh.include_all_cameras=true`, a mesma opção do TrebleDroid | média |
+| 4G e 5G nos dois chips | `cmd phone set-allowed-network-types-for-users`, uma única vez por chip. Pular slot sem chip, que responde com erro | alta |
+| VoLTE disponível | `persist.dbg.volte_avail_ovr`, que o TrebleDroid também usa. `cmd phone cc` foi recusado, mesmo com root | média |
+| Câmeras auxiliares | `persist.sys.phh.include_all_cameras=true`, a mesma opção do TrebleDroid. Já ativa no celular de teste | alta |
 | SMS: reiniciar o ajudante se ele cair | Laço com limite de tentativas | alta |
 | Toque duplo: zerar a contagem de falhas | Hoje desiste após 10 quedas no mesmo boot, mesmo espaçadas | alta |
 | Toque duplo: menos consultas | Evitar o `dumpsys` com a tela desbloqueada | média |
@@ -58,11 +58,13 @@ Tudo desligado por padrão.
 
 | Item | Como | Certeza |
 |:---|:---|:---:|
-| Fluidez da tela | `peak_refresh_rate` e `min_refresh_rate` | média |
-| Cores | Modos do Android ou saturação do SurfaceFlinger | baixa |
-| Limite de carga | Controle do driver. Precisa voltar ao normal se o módulo falhar ou sair | baixa |
-| Sensibilidade do toque e DC dimming | Controle do driver | baixa |
-| Gestos Moto e toque duplo no bolso | Sensores da Motorola e de proximidade | baixa |
+| Fluidez da tela | `peak_refresh_rate` e `min_refresh_rate`. O painel oferece 60, 90, 120 e 144 Hz | média |
+| Cores | Modos do Android. O painel anuncia nativo, sRGB e Display P3 | média |
+| Limite de carga | `charge_control_start_threshold` e `charge_control_end_threshold` existem em `power_supply/battery`. Falta ver se o driver obedece. Precisa voltar ao normal se o módulo falhar ou sair | média |
+| Sensibilidade do toque | O driver tem `sample`, `interpolation` e `edge`. Significado e valores desconhecidos | baixa |
+| DC dimming | Nenhum controle apareceu na listagem | baixa |
+| Toque duplo no bolso | O driver tem `pocket_mode`. Testar | baixa |
+| Gestos Moto | Sensores da Motorola | baixa |
 
 ## RKP
 
@@ -83,6 +85,15 @@ O RKP busca no Google os certificados que provam que uma chave está no chip seg
 Outra propriedade perdida é `remote_provisioning.tee.rkp_only`, que indica se o aparelho só usa RKP. O valor certo precisa sair da stock: não supor.
 
 O README da RestlessOS diz que a atestação por hardware não funciona em GSI. Por isso, medir antes de corrigir.
+
+### Medido em 29/12/2026
+
+- `hostname`, `tee.rkp_only`, `strongbox.rkp_only` e `enable_rkpd` estão vazias, lidas com root.
+- O chip seguro oferece RKP: `cmd remote_provisioning list` devolve `default`, e o `rkpdapp` está instalado.
+- `ro.product.vendor.*` traz os valores da Motorola. Não há o que corrigir na identidade.
+- **A medição não é limpa:** havia módulos de terceiros que alteram a atestação. Repetir sem eles antes de concluir.
+
+**Conflito:** se houver um módulo que intercepta a atestação, como o TrickyStore, a parte de RKP deve ficar inativa e avisar no diagnóstico.
 
 ## Problemas parecidos, já verificados
 
