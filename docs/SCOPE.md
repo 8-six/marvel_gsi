@@ -181,6 +181,7 @@ The RestlessOS README says that hardware attestation does not work on a GSI, so 
 |:---|:---|
 | Version and security date that the secure chip receives | TrebleDroid already handles them in `rw-system.sh`. Leave them alone |
 | Video profiles | TrebleDroid points to a file that does not exist on this device. The camera fix already corrects it |
+| `vendor.qti.camera.provider` crashes once per boot | Harmless. With "Expose Aux cameras" on, the TrebleDroid app [restarts `cameraserver`](https://github.com/TrebleDroid/treble_app/blob/master/app/src/main/java/me/phh/treble/app/Misc.kt) after the first unlock, and the Motorola service aborts on purpose to start again with it. Both return in about 1 s. Leave the option on: it exposes the ultra-wide camera |
 | "Device is not certified" by Google | Solved by registering on Google's site, not by a module |
 | Widevine | It is L1 in the README. HD streaming has not been tested |
 | Bluetooth AAC audio, USB headphones, taking photos inside apps | There are reports on RestlessOS (#253, #256, #261). Test before adding anything |
