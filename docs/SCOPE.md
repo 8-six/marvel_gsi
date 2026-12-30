@@ -25,7 +25,7 @@ Plan of the module that joins the five old ones. **v1.9 is on `develop`.** v1.0 
 | v1.6 | No taps in the pocket | Checked on the phone, with the sensor covered |
 | v1.7 | 4G, 5G and VoLTE with 2G turned off | Checked on the phone |
 | v1.8 | Defaults for this phone: VoLTE on | Checked on the phone |
-| v1.9 | High refresh rate only on touch, and updates in the settings screen | Checked on the phone |
+| v1.9 | High refresh rate only on touch, protected video in SD, and updates in the settings screen | Checked on the phone |
 | Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0
@@ -137,6 +137,7 @@ Found on 2026-12-30: both SIMs were on 3G, even with 4G and 5G allowed.
 | 144 Hz on touch | `touchrate` reads only `BTN_TOUCH` from the touch panel. It changes the mode with code 1035 of SurfaceFlinger, the code of the forced FPS in the TrebleDroid app. The panel was at 144 Hz in the first reading, less than 0.1 s after the touch. The owner tested it with the finger and saw no problem | high |
 | Not the Android limits | With 60 to 144 Hz permitted, SurfaceFlinger used 60 or 90 Hz, also during a scroll | high |
 | Release | After code 1035 releases the mode, the panel keeps the last rate until Android changes its limits. Thus `off.sh` forces 144 Hz first, and then sets the value of the TrebleDroid app again | high |
+| Protected video in SD | `streaming`, see "Protected streaming". Not tested with a real streaming app | medium |
 | Update | `cli.sh update` gets the latest release from GitHub over HTTPS. It checks the `id` and the `versionCode` in the zip, and gives it to `ksud module install` | medium |
 
 Power on 2026-12-30, on the home screen without touch, at brightness 40 and without a cable, two times each:
@@ -251,7 +252,7 @@ Measured on 2026-12-30 with the public test video and license server of Widevine
 
 - The secure chip refuses to sign the request of provisioning 4.0. The unlocked bootloader is the probable cause, as in [reports from other devices](https://xdaforums.com/t/fix-widevine-l1-unlocked-bootloader.4731374/).
 - The known method to get L1 again uses a keybox from another device. It is out of scope.
-- A fix can use L3 for all apps. They then play in SD and do not fail.
+- The `streaming` fix uses L3 for all apps. It mounts `/dev/null` over the L1 library, because Widevine loads this library again for each app. Thus the mount must stay.
 
 ### Fingerprint sheet over the 3-button bar
 

@@ -95,4 +95,11 @@ export const FIXES = [
     about: '144 Hz while you touch, 60 Hz when idle',
     options: [],
   },
+  {
+    id: 'streaming',
+    name: 'Protected video',
+    icon: 'movie',
+    about: 'Play it in SD, because HD does not start',
+    options: [],
+  },
 ];

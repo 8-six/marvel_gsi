@@ -56,7 +56,7 @@ check "install: does not call setprop" '! grep -q setprop $CALLS'
 
 run_sh "$MODULE/post-fs-data.sh"
 check "options of the stock ROM start turned off" 'grep -qx off $STATE/charge-limit.status && grep -qx off $STATE/dc-dimming.status &&
-  grep -qx off $STATE/refresh-rate.status'
+  grep -qx off $STATE/refresh-rate.status && grep -qx off $STATE/streaming.status'
 
 echo auto > "$CONFIG/fingerprint.enabled"
 echo 1 > "$CONFIG/volte.enabled"
@@ -364,6 +364,27 @@ check "refresh-rate: stops at once and gives the rate back" '
   [ $(grep -c ^touchrate $CALLS) = 1 ]'
 fake_command resetprop "echo \"resetprop \$*\" >> $CALLS"
 
+mkdir -p "$ROOT/proc/1"
+: > "$ROOT/proc/1/mounts"
+echo library > "$ROOT/vendor/lib64/liboemcrypto.so"
+fake_command nsenter "case \"\$*\" in
+  *' mount '*) echo \"none $ROOT/vendor/lib64/liboemcrypto.so none\" > $ROOT/proc/1/mounts ;;
+  *' umount '*) : > $ROOT/proc/1/mounts ;;
+esac"
+mv "$ROOT/bin/nsenter" "$ROOT/system/bin/nsenter"
+: > "$CALLS"
+cli set streaming.enabled 1 > "$ROOT/status"
+check "streaming: starts at once and restarts only Widevine" '
+  [ -s $ROOT/proc/1/mounts ] && grep -qx status.streaming=active $ROOT/status &&
+  [ "$(grep ctl $CALLS)" = "setprop ctl.restart vendor.drm-widevine-hal" ]'
+cli set streaming.enabled 0 > "$ROOT/status"
+check "streaming: stops at once" '
+  [ ! -s $ROOT/proc/1/mounts ] && grep -qx status.streaming=off $ROOT/status && [ $(grep -c ctl.restart $CALLS) = 2 ]'
+unlink "$ROOT/system/bin/nsenter"
+cli set streaming.enabled 1 > "$ROOT/status" 2> /dev/null
+check "streaming: tells that the mount failed" 'grep -q "^status.streaming=error" $ROOT/status'
+cli set streaming.enabled 0 > /dev/null
+
 CODE=$(sed -n 's/^versionCode=//p' "$MODULE/module.prop")
 NEW=$((CODE + 1))
 
@@ -385,13 +406,13 @@ check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:
 
 unlink "$ROOT/system/bin/qcom-atel-ready"
 unlink "$DRIVER_COPY"
-for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate; do
+for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming; do
   echo 1 > "$CONFIG/$feature.enabled"
 done
 : > "$CALLS"
 
 run_sh "$MODULE/post-fs-data.sh"
-for feature in display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate; do
+for feature in display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming; do
   run_service "$feature"
 done
 

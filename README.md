@@ -24,8 +24,9 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
 | `refresh-rate` | One rate all the time | 144 Hz while you touch the screen, 60 Hz after 3 s without touch. Off by default |
+| `streaming` | Protected video does not start | It plays in SD. Off by default |
 
-`charge-limit`, `dc-dimming` and `refresh-rate` start and stop at once. The others need a reboot.
+`charge-limit`, `dc-dimming`, `refresh-rate` and `streaming` start and stop at once. The others need a reboot.
 
 To unlock with your fingerprint while the screen is off, keep both `fingerprint` and `tap-wake` on.
 
@@ -52,7 +53,7 @@ The module checks if the screen works after each boot. If it stays black for abo
 
 ## Configure
 
-Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the three that start and stop at once.
+Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the four that start and stop at once.
 
 ```bash
 su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
@@ -60,7 +61,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `charge-limit`, `dc-dimming` and `refresh-rate` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `charge-limit`, `dc-dimming`, `refresh-rate` and `streaming` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |
@@ -90,7 +91,7 @@ Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the
 | `[~]` | Play Integrity | Only `MEETS_BASIC_INTEGRITY` |
 | `[ ]` | RCS | The messaging app of the ROM does not offer it |
 | `[?]` | NFC payments | Reading tags works, and the controller starts. Not tested at a terminal |
-| `[ ]` | Protected streaming | Widevine reports L1, but the secure chip refuses to make its certificate. Apps that select L3 play in SD |
+| `[~]` | Protected streaming | Only SD, with `streaming`. The secure chip refuses to make the certificate for HD |
 
 ### Ultra-wide in Open Camera
 
@@ -107,6 +108,7 @@ The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the
 | `display` | Fixed sizes, for the 1272×2772 panel. |
 | `camera` | Needs the driver of this firmware |
 | `refresh-rate` | Replaces the refresh rate of Android and of the TrebleDroid app while it is on. Movement without a touch, as in a video, runs at 60 Hz |
+| `streaming` | Only SD. Apps can find the mount that it uses |
 
 `fingerprint`, `display` and `camera` turn themselves off after two boots that do not finish. Updating the module turns them on again.
 

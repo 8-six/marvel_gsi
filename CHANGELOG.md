@@ -3,6 +3,7 @@
 ## v1.9
 
 - `refresh-rate`: new, off by default. The screen runs at 144 Hz while you touch it and at 60 Hz after 3 seconds without touch
+- `streaming`: new, off by default. Protected video, as in Netflix, plays in SD. Without it, Widevine reports HD but gets no license
 - Settings screen: `Settings > Check for updates` finds and installs a new version
 - The repository is now `8-six/marvel_gsi_fix`. The old links still work
 
