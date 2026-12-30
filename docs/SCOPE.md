@@ -241,6 +241,7 @@ Checked on 2026-12-29. Only the first line was tested on this device.
 | Part | Choice | Reason |
 |:---|:---|:---|
 | Root | BakaSU 4.2.0-rc3 with the Wild r23 kernel, as in the guide | It is the tested pair. App and kernel must come from the same release |
+| Root, newer | BakaSU 1.0.0 with a kernel from [our fork](https://github.com/8-six/GKI_KernelSU_SUSFS) of Wild | Tested on 2026-12-30 with SUSFS 2.4.0 and NoMount 2.4.1. All fixes stay active. There is no public release of this kernel |
 | Alternative | Official [KernelSU](https://github.com/tiann/KernelSU/releases) | The original project, with a recent fix for Android 17. Requires a new boot image and testing everything |
 | Metamodule | None, or just one | This module does not need it. [meta-overlayfs](https://github.com/KernelSU-Modules-Repo/meta-overlayfs) was archived in October |
 | Zygisk | None, or just one | [Zygisk Next 1.5.4](https://github.com/Dr-TSNG/ZygiskNext/releases) requires UAPI 7, and this root has 6. [NeoZygisk 2.4](https://github.com/JingMatrix/NeoZygisk/releases) mentions Android 17 |
