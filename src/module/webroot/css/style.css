@@ -139,6 +139,7 @@ button:disabled {
 }
 
 main {
+  overflow-x: clip;
   max-width: 640px;
   margin: 0 auto;
   padding-bottom: calc(var(--bottom) + 104px);
@@ -601,7 +602,6 @@ main {
   height: var(--nav-height);
   padding-bottom: var(--bottom);
   background: var(--surfaceContainer);
-  view-transition-name: nav;
 }
 
 .with-nav .nav {
@@ -645,15 +645,15 @@ main {
   position: relative;
 }
 
-.nav [aria-current] {
+.nav [aria-current='page'] {
   color: var(--onSurface);
 }
 
-.nav [aria-current] .nav-icon {
+.nav [aria-current='page'] .nav-icon {
   color: var(--onSecondaryContainer);
 }
 
-.nav [aria-current] .nav-icon::before {
+.nav [aria-current='page'] .nav-icon::before {
   opacity: 1;
   scale: 1;
 }
@@ -678,7 +678,6 @@ main {
   overflow: hidden;
   transform-origin: 100% 100%;
   transition: scale var(--spatial-fast), opacity var(--effects), display 200ms allow-discrete;
-  view-transition-name: fab;
 }
 
 .with-nav .fab {
@@ -801,77 +800,32 @@ body .fab[hidden] {
   margin: 8px -8px -8px 0;
 }
 
-/* Tabs fade through, other screens slide along the x axis and theme changes fade over the old one. */
+/* The screen changes at once and only the new content moves, so no tap is lost. */
+
+[data-motion='tab'] #page > div {
+  animation: tab-in 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+[data-motion='forward'] #page > div {
+  animation: slide-in-right 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-motion='back'] #page > div {
+  animation: slide-in-left 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-motion='back'] .nav {
+  animation: nav-in 300ms cubic-bezier(0, 0, 0, 1);
+}
+
+/* Theme changes fade over the old screen. */
 
 ::view-transition-old(root) {
-  animation: fade-out 90ms ease-in both;
+  animation: none;
 }
 
 ::view-transition-new(root) {
-  animation: tab-in 260ms 60ms cubic-bezier(0, 0, 0.2, 1) both;
-}
-
-[data-motion='forward']::view-transition-old(root) {
-  animation: fade-out 100ms ease-in both, slide-out-left 300ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-[data-motion='forward']::view-transition-new(root) {
-  animation: fade-in 220ms 80ms ease-out both, slide-in-right 300ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-[data-motion='back']::view-transition-old(root) {
-  animation: fade-out 100ms ease-in both, slide-out-right 300ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-[data-motion='back']::view-transition-new(root) {
-  animation: fade-in 220ms 80ms ease-out both, slide-in-left 300ms cubic-bezier(0.2, 0, 0, 1) both;
-}
-
-[data-motion='theme']::view-transition-old(*) {
-  display: block;
-  animation: none;
-}
-
-[data-motion='theme']::view-transition-new(*) {
   animation: fade-in 300ms ease-out both;
-}
-
-::view-transition {
-  background: var(--surface);
-}
-
-::view-transition-group(fab) {
-  z-index: 2;
-}
-
-::view-transition-image-pair(nav),
-::view-transition-image-pair(fab) {
-  isolation: auto;
-}
-
-::view-transition-old(nav),
-::view-transition-old(fab) {
-  display: none;
-}
-
-::view-transition-new(nav),
-::view-transition-new(fab) {
-  animation: none;
-}
-
-::view-transition-old(nav):only-child {
-  display: block;
-  animation: nav-out 200ms ease-in both;
-}
-
-::view-transition-new(nav):only-child {
-  animation: nav-in 300ms cubic-bezier(0, 0, 0, 1) both;
-}
-
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
 }
 
 @keyframes fade-in {
@@ -883,37 +837,21 @@ body .fab[hidden] {
 @keyframes tab-in {
   from {
     opacity: 0;
-    scale: 0.95;
-  }
-}
-
-@keyframes slide-out-left {
-  to {
-    translate: -96px 0;
+    scale: 0.97;
   }
 }
 
 @keyframes slide-in-right {
   from {
-    translate: 96px 0;
-  }
-}
-
-@keyframes slide-out-right {
-  to {
+    opacity: 0;
     translate: 96px 0;
   }
 }
 
 @keyframes slide-in-left {
   from {
+    opacity: 0;
     translate: -96px 0;
-  }
-}
-
-@keyframes nav-out {
-  to {
-    translate: 0 100%;
   }
 }
 

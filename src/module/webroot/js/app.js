@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { logView } from './log.js';
 import { changeSetting, forgetLogs, isAvailable, load, parseDevice, preload, readStatus, run } from './module.js';
 import { PALETTES } from './palettes.js';
-import { animate, confirm, goBack, openTab, push, start } from './router.js';
+import { confirm, fade, goBack, openTab, push, quiet, start } from './router.js';
 import {
   actionItem,
   chip,
@@ -75,7 +75,7 @@ function draw(route) {
 
   document.body.classList.toggle('with-nav', isTab);
   for (const button of $('nav').children) {
-    button.toggleAttribute('aria-current', button.dataset.screen === route.screen);
+    button.setAttribute('aria-current', button.dataset.screen === route.screen ? 'page' : 'false');
   }
 
   SCREENS[route.screen](route);
@@ -358,7 +358,7 @@ function drawSettings() {
   const look = el('div');
 
   const change = (values) =>
-    animate('theme', () => {
+    fade(() => {
       changeAppearance(values);
       drawLook();
     });
@@ -485,6 +485,7 @@ async function main() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) attempt(refreshStatus);
   });
+  await quiet();
   await readWallpaperColors();
   await preload();
 }

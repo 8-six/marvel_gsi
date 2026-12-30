@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.1
+
+- Settings screen: quick taps on the navigation bar are no longer lost
+
 ## v1.3
 
 Faster settings screen:

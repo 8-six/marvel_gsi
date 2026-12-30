@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.3 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.3.1 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -82,6 +82,7 @@ Another module that breaks SystemUI can make this one turn off its fixes by mist
 |:---|:---|:---:|
 | No frozen page | `ksu.spawn` instead of `ksu.exec`, which stops the page until the command ends | high |
 | Pages open with content | The logs and the device are read when the app opens. Each page shows the last answer and then the new one | high |
+| No lost taps | The screen changes at once and only the new content is animated. Reading again waits for a pause in the taps | high |
 | Faster switches | `cli.sh set` answers with the new status, so a change needs one command instead of two | high |
 
 ### v1.4

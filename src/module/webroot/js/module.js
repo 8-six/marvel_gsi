@@ -1,6 +1,6 @@
 // Runs cli.sh as root through the "ksu" object that the manager adds to the page.
 
-import { settled } from './router.js';
+import { quiet, settled } from './router.js';
 
 const CLI = '/data/adb/modules/marvel_gsi_fix/cli.sh';
 
@@ -93,7 +93,10 @@ const answers = new Map();
 export async function load(args, show) {
   const key = args.join(' ');
   const last = answers.get(key);
-  if (last !== undefined) show(last);
+  if (last !== undefined) {
+    show(last);
+    if (!(await quiet())) return;
+  }
 
   const answer = await run(...args);
   answers.set(key, answer);
@@ -102,12 +105,15 @@ export async function load(args, show) {
 
 /** Reads what the other screens show, so they open without waiting. */
 export async function preload() {
+  await quiet();
   await load(['log', 'all'], (text) => {
     for (const section of text.split(/^===== /m).slice(1)) {
       const [name, ...lines] = section.split('\n');
       answers.set(`log ${name}`, lines.join('\n').trimEnd());
     }
   });
+
+  await quiet();
   await load(['device'], () => {});
 }
 

@@ -10,6 +10,9 @@ const scrollPositions = new Map();
 let drawRoute;
 let current;
 let transition;
+let lastTouch = -Infinity;
+
+const QUIET_MS = 700;
 
 history.scrollRestoration = 'manual';
 
@@ -23,22 +26,22 @@ function show(route, motion) {
   if (current) scrollPositions.set(current.screen, window.scrollY);
   hideSnackbar();
 
-  animate(motion, () => {
-    current = route;
-    drawRoute(route);
-    window.scrollTo(0, motion === 'back' ? (scrollPositions.get(route.screen) ?? 0) : 0);
-  });
+  // "tab", "forward", "back" or nothing. The names are used in style.css.
+  document.documentElement.dataset.motion = motion ?? '';
+  current = route;
+  drawRoute(route);
+  window.scrollTo(0, motion === 'back' ? (scrollPositions.get(route.screen) ?? 0) : 0);
 }
 
-/** motion is "tab", "forward", "back", "theme" or nothing. The names are used in style.css. */
-export function animate(motion, update) {
+/** Fades to the result of update. Taps are lost until it ends, so do not use it between screens. */
+export function fade(update) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!motion || reduced || !document.startViewTransition) {
+  if (reduced || !document.startViewTransition) {
     update();
     return;
   }
 
-  document.documentElement.dataset.motion = motion;
+  document.documentElement.dataset.motion = '';
   transition = document.startViewTransition(update);
 }
 
@@ -48,6 +51,19 @@ export async function settled() {
   if (document.hidden) return;
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 }
+
+/** Waits for a pause in the taps. Returns false if another screen opened meanwhile. */
+export async function quiet() {
+  const route = current;
+
+  for (;;) {
+    const wait = lastTouch + QUIET_MS - performance.now();
+    if (wait <= 0) return current === route;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
+document.addEventListener('pointerdown', () => (lastTouch = performance.now()), { capture: true });
 
 export function openTab(screen) {
   if (current.screen === screen) return;

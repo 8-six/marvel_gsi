@@ -84,6 +84,10 @@ async function openPage(browser, root, { colorScheme = 'dark', colors = '', widt
           .some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition'));
         if (animating) throw new Error('A command ran during a transition, which would stutter');
 
+        // The manager also stops the page while it opens the root shell.
+        const end = performance.now() + 150;
+        while (performance.now() < end);
+
         window.runInFakeAndroid([command, ...JSON.parse(args)].join(' '), callback);
       },
     };
@@ -255,6 +259,33 @@ async function main() {
     await dialog.getByRole('button', { name: 'Reboot' }).click();
     await page.waitForTimeout(300);
     assert.match(read('calls'), /svc power reboot/);
+
+    // Raw taps: Playwright would wait for the animations before a click.
+    const quick = await openPage(browser, root);
+    const tabs = quick.locator('#nav button');
+    const points = await tabs.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return [x + width / 2, y + height / 2];
+      }),
+    );
+    const tapTab = async (index, when) => {
+      await quick.touchscreen.tap(...points[index]);
+      await quick.waitForTimeout(80);
+      assert.equal(await tabs.nth(index).getAttribute('aria-current'), 'page', `a tap was lost ${when}`);
+    };
+
+    for (const index of [1, 2, 0, 2, 1, 0]) await tapTab(index, 'during a tab change');
+    const animations = await quick.evaluate(() => document.getAnimations().map((a) => a.animationName));
+    assert.ok(animations.includes('tab-in'), 'a tab change is animated');
+
+    await quick.getByRole('button', { name: 'Settings' }).click();
+    await quick.waitForTimeout(500);
+    await quick.goBack();
+    await quick.waitForTimeout(80);
+    await tapTab(1, 'while a screen closes');
+    await quick.close();
+    console.log('ok      quick-taps');
 
     const data = path.join(root, 'data/adb/marvel_gsi_fix');
     fs.writeFileSync(path.join(data, 'config/fingerprint.enabled'), 'auto\n');
