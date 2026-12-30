@@ -62,6 +62,8 @@ migrate_preview
 remove_legacy_modules
 
 for feature in $FEATURES; do
+  state_unset "$feature.tries"
+
   if [ "$(config_get "$feature.enabled")" = auto ]; then
     config_unset "$feature.enabled"
     ui_print "- $feature: turned on again"

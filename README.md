@@ -6,7 +6,7 @@ KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mob
 |:---:|:---:|:---:|:---:|
 | XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** With v1.1, all of them start on the phone. SMS, calls and the cameras still have to be checked in daily use.
+The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** With v1.2, all of them start on the phone. SMS, calls and the cameras still have to be checked in daily use.
 
 See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 
@@ -33,6 +33,15 @@ To go from the stock ROM to RestlessOS, follow the [install guide](docs/INSTALL.
 3. Reboot twice. Some fixes only apply on the second boot.
 
 The module opens a settings screen in the manager, with the status, options and log of each fix. The Action button prints a report.
+
+## If a boot fails
+
+The module checks if the screen works after each boot. If it stays black for about 2 minutes, the module turns off the fix that caused it and reboots once. It never changes other modules, and only `fingerprint`, `display` and `camera` can be turned off this way.
+
+- The settings screen shows what was turned off and why. Turn the fix on again there, or update the module.
+- The crash is saved in `logs/guard-crash.txt`, and is part of the report.
+- If the phone stops before Android starts, hold power and volume down to restart it. The fix is turned off after two of these boots, or after one if it is new.
+- As a last resort, press volume down repeatedly right after the logo. BakaSU then disables all modules.
 
 ## Configure
 

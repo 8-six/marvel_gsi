@@ -65,7 +65,7 @@ set_option() {
 print_log() {
   contains "$FEATURES all" "$1" || die "unknown fix: $1"
 
-  [ "$1" = all ] && names=$FEATURES || names=$1
+  [ "$1" = all ] && names="$FEATURES guard" || names=$1
   [ "$2" = old ] && suffix=.log.old || suffix=.log
 
   for name in $names; do

@@ -96,9 +96,85 @@ for _ in 1 2 3; do
   run_sh "$MODULE/post-fs-data.sh"
 done
 
-check "boot: 2 failed boots turn off only display and fingerprint" '
-  [ "$(cat $CONFIG/display.enabled $CONFIG/fingerprint.enabled | sort -u)" = auto ] && [ ! -e $CONFIG/camera.enabled ]'
+check "boot: 2 failed boots turn off only the fixes that touch system files" '
+  [ "$(cat $CONFIG/{display,fingerprint,camera}.enabled | sort -u)" = auto ] && [ ! -e $CONFIG/tap-wake.enabled ]'
+check "boot: says why the fixes are off" 'grep -qx "off: 2 boots did not finish" $STATE/display.status'
 check "boot: keeps the previous log" '[ -s $LOGS/display.log.old ]'
+
+turn_on() {
+  for fix in "$@"; do
+    echo 1 > "$CONFIG/$fix.enabled"
+  done
+}
+
+guard_boot() {
+  set_prop ro.boot.bootreason "$1"
+  : > "$CALLS"
+  run_sh "$MODULE/post-fs-data.sh"
+}
+
+config_of() {
+  cat "$CONFIG/$1.enabled"
+}
+
+turn_on display fingerprint camera
+guard_boot reboot
+run_sh "$MODULE/guard.sh"
+check "guard: a boot that works clears the count" '
+  [ ! -e $STATE/display.tries ] && [ -s $STATE/display.good ] && [ $(config_of display) = 1 ]'
+
+guard_boot hardware_reset
+guard_boot hardware_reset
+check "guard: a fix that already worked can fail once" '[ $(config_of display) = 1 ]'
+run_sh "$MODULE/guard.sh"
+
+echo "# new version" >> "$MODULE/features/display/service.sh"
+guard_boot reboot
+guard_boot reboot
+check "guard: a normal reboot is not a failure of a new fix" '[ $(config_of display) = 1 ]'
+for fix in display fingerprint camera; do
+  unlink "$STATE/$fix.tries"
+done
+guard_boot reboot
+guard_boot hardware_reset
+check "guard: one forced reboot turns off a new fix" '[ $(config_of display) = auto ] && [ $(config_of camera) = 1 ]'
+
+run_sh "$MODULE/guard.sh"
+
+turn_on display
+guard_boot reboot
+echo "null" > "$ROOT/focus"
+echo "F DEBUG: Abort message: 'Failed open(DisplayCutoutEmulationTallOverlay.apk@idmap)'" > "$ROOT/crashes"
+run_sh "$MODULE/guard.sh"
+check "guard: a black screen turns off only the culprit" '
+  [ $(config_of display) = auto ] && [ $(config_of camera) = 1 ] && [ $(config_of fingerprint) = 1 ]'
+check "guard: reboots after a black screen" 'grep -q rebooted $CALLS && grep -q Tall $LOGS/guard-crash.txt'
+
+: > "$ROOT/crashes"
+guard_boot reboot
+check "guard: the reason is still there after the reboot" 'grep -q "^off: the screen did not work" $STATE/display.status'
+run_sh "$MODULE/guard.sh"
+check "guard: without a clue, turns off the others" '[ "$(cat $CONFIG/camera.enabled $CONFIG/fingerprint.enabled | sort -u)" = auto ]'
+check "guard: reboots only once" '! grep -q rebooted $CALLS'
+
+guard_boot reboot
+run_sh "$MODULE/guard.sh"
+check "guard: does nothing when its fixes are off" '! grep -q rebooted $CALLS && [ $(config_of sms) = 0 ]'
+
+echo "Window{2 u0 Launcher}" > "$ROOT/focus"
+printf '#!/bin/sh\necho $$\n' > "$ROOT/system/bin/pidof"
+turn_on camera
+guard_boot reboot
+run_sh "$MODULE/guard.sh"
+check "guard: SystemUI restarting all the time is a failure" '[ $(config_of camera) = auto ]'
+
+printf '#!/bin/sh\necho 4447\n' > "$ROOT/system/bin/pidof"
+turn_on camera
+guard_boot reboot
+run_sh "$MODULE/guard.sh"
+check "guard: can reboot again after a boot that works" '[ ! -e $STATE/guard.rebooted ]'
+unlink "$CONFIG/camera.enabled"
+echo auto | tee "$CONFIG/display.enabled" > "$CONFIG/fingerprint.enabled"
 
 unlink "$STATE/network.done.0"
 run_service network

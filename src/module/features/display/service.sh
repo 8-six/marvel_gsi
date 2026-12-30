@@ -35,7 +35,6 @@ else
 fi
 
 sleep 20
-boot_guard_clear
 
 case "$(get_status display)" in
   pending*) ;;

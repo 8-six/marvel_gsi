@@ -41,17 +41,29 @@ case \"\$*\" in
   'phone get'*) echo 'No valid subscription found.' ;;
 esac"
 
-  fake_command dumpsys 'printf "  level: 76\n  temperature: 314\n"'
+  fake_command dumpsys "case \"\$1\" in
+  window) echo \"  mCurrentFocus=\$(cat \"$ROOT/focus\")\" ;;
+  power) echo '  mWakefulness=Awake' ;;
+  *) printf '  level: 76\n  temperature: 314\n' ;;
+esac"
+  echo 'Window{1 u0 NotificationShade}' > "$ROOT/focus"
   fake_command app_process "echo app_process >> $CALLS
 echo 5"
   fake_command mount "exit 1"
 
-  for name in umount logcat pidof sleep; do
+  fake_command logcat "cat \"$ROOT/crashes\" 2> /dev/null"
+
+  for name in umount pidof sleep; do
     fake_command "$name" ":"
   done
 
+  printf '#!/bin/sh\necho 4447\n' > "$ROOT/system/bin/pidof"
+  printf '#!/bin/sh\necho rebooted >> %s\n' "$CALLS" > "$ROOT/system/bin/reboot"
+  chmod 755 "$ROOT/system/bin/pidof" "$ROOT/system/bin/reboot"
+
   set_prop ro.board.platform volcano
   set_prop sys.boot_completed 1
+  set_prop ro.boot.bootreason reboot
   set_prop gsm.sim.state LOADED,ABSENT
 }
 
@@ -62,7 +74,7 @@ fake_android_remove() {
 }
 
 run_sh() {
-  env -i PATH="$ROOT/bin" START_DELAY=0 RETRY_DELAY=0 busybox sh "$@"
+  env -i PATH="$ROOT/bin" START_DELAY=0 RETRY_DELAY=0 CHECK_DELAY=0 busybox sh "$@"
 }
 
 # Same steps as ksud

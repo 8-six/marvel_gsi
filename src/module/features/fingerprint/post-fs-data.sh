@@ -21,7 +21,6 @@ copy_context() {
 state_unset fingerprint.mounted
 
 require_gsi
-boot_guard
 
 [ "$(sha256_of "$HAL")" = "$HAL_SHA256" ] || skip "fingerprint driver from another firmware"
 grep -q AIBinder_Class_define "$AIDL" || skip "incompatible fingerprint library"

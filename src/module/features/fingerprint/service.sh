@@ -41,7 +41,6 @@ remove_mounts() {
 
 wait_boot
 sleep 20
-boot_guard_clear
 
 [ -e "$STATE_DIR/fingerprint.mounted" ] || exit 0
 

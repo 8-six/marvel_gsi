@@ -103,6 +103,7 @@ skip() {
 turn_off() {
   log_e "turned off: $*"
   set_status off "$*"
+  echo "$*" > "$STATE_DIR/$FEATURE.reason"
   config_set "$FEATURE.enabled" auto
   echo auto > "$STATE_DIR/booted/$FEATURE.enabled"
 }
@@ -135,22 +136,6 @@ has_legacy_module() {
   done
 
   return 1
-}
-
-boot_guard() {
-  tries=$(cat "$STATE_DIR/$FEATURE.tries" 2> /dev/null || echo 0)
-
-  if [ "$tries" -ge 2 ]; then
-    boot_guard_clear
-    turn_off "2 boots did not finish"
-    exit 0
-  fi
-
-  echo $((tries + 1)) > "$STATE_DIR/$FEATURE.tries"
-}
-
-boot_guard_clear() {
-  state_unset "$FEATURE.tries"
 }
 
 supervise() {

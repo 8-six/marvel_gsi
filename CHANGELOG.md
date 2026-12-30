@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2
+
+Protection against a boot that ends in a black screen:
+
+- Checks if the screen works after the boot, not only if Android says that the boot is complete
+- If it does not work after about 2 minutes, turns off the fix that caused it and reboots once
+- Turns off only the fix named in the crash. Without a clue, turns off fingerprint, display and camera
+- A new or changed fix is turned off after one failed boot, instead of two
+- The settings screen and the module list say what was turned off and why
+
 ## v1.1
 
 - Display: fixes the black screen after a reboot, when no app could open

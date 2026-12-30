@@ -17,6 +17,8 @@ for FEATURE in $FEATURES; do
   sh "$dir/service.sh" &
 done
 
+sh "$MODDIR/guard.sh" &
+
 has_pending() {
   for FEATURE in $FEATURES; do
     is_on "$FEATURE.enabled" || continue
@@ -39,10 +41,14 @@ done
 total=0
 active=0
 failed=
+stopped=
 
 for FEATURE in $FEATURES; do
   case "$(get_status "$FEATURE")" in
-    off) continue ;;
+    off*)
+      [ "$(config_get "$FEATURE.enabled")" = auto ] && stopped="$stopped $FEATURE"
+      continue
+      ;;
     active*) active=$((active + 1)) ;;
     *) failed="$failed $FEATURE" ;;
   esac
@@ -50,5 +56,5 @@ for FEATURE in $FEATURES; do
   total=$((total + 1))
 done
 
-summary="$active of $total fixes active.${failed:+ Check:$failed.}"
+summary="$active of $total fixes active.${failed:+ Check:$failed.}${stopped:+ Turned off after a problem:$stopped.}"
 KSU_MODULE=$MODID /data/adb/ksud module config set override.description "$summary" > /dev/null 2>&1

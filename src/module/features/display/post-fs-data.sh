@@ -25,8 +25,6 @@ if grep -q com.marvel.display.overlay /data/system/overlays.xml; then
   skip "replacing the old overlay, reboot once more"
 fi
 
-boot_guard
-
 mkdir -p "$MNT"
 mount -t tmpfs -o mode=755 tmpfs "$MNT" || skip "could not mount tmpfs"
 
