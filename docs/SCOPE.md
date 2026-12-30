@@ -236,7 +236,7 @@ This module does not need any other: it does its own mounts and uses `skip_mount
 
 ### Root suite
 
-Checked on 2026-12-29. Only the first line was tested on this device.
+Checked on 2026-12-30. Only the first two lines were tested on this device.
 
 | Part | Choice | Reason |
 |:---|:---|:---|
