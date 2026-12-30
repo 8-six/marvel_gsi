@@ -25,6 +25,11 @@ export function subheader(text) {
   return el('h2', { className: 'subheader' }, text);
 }
 
+/** Items in one card. */
+export function group(...items) {
+  return el('div', { className: 'group' }, ...items);
+}
+
 export function itemText(title, detail) {
   return el(
     'span',
@@ -44,15 +49,6 @@ export function actionItem(name, title, detail, onclick) {
 
 export function warning(text) {
   return el('div', { className: 'item problem' }, icon('warning'), itemText(text));
-}
-
-export function progress(percent) {
-  return el(
-    'div',
-    { className: 'progress' },
-    el('span', { style: `width: ${percent}%` }),
-    el('span', { className: 'track' }),
-  );
 }
 
 export function chip(label, selected, onclick) {
@@ -78,7 +74,7 @@ export function segments(label, options, selected, onselect) {
 
 /** Moves at once, and goes back if onchange fails. */
 export function switchButton(className, checked, onchange, ...content) {
-  const thumb = el('span', { className: 'thumb' }, icon('check'));
+  const thumb = el('span', { className: 'thumb' }, icon('close'), icon('check'));
   const node = el(
     'button',
     { className, role: 'switch', 'aria-checked': checked },
@@ -119,7 +115,8 @@ export function hideSnackbar() {
   document.getElementById('snackbar').hidden = true;
 }
 
-const RIPPLE_TARGETS = '.item, .item-main, .main-switch, .chip, .fab, .icon-button, .text-button, .tonal-button, .segment';
+const RIPPLE_TARGETS =
+  '.item, .item-main, button.hero, .chip, .fab, .icon-button, .text-button, .tonal-button, .segment';
 
 document.addEventListener('pointerdown', (event) => {
   const target = event.target.closest(RIPPLE_TARGETS);

@@ -49,7 +49,10 @@ export function applyAppearance() {
   const mode = isDark() ? 'dark' : 'light';
 
   if (palette) ROLES.forEach((role, index) => root.style.setProperty(`--${role}`, palette[mode][index]));
-  if (isDark() && appearance.black) root.style.setProperty('--surface', '#000000');
+  if (isDark() && appearance.black) {
+    root.style.setProperty('--surface', '#000000');
+    root.style.setProperty('--surfaceContainer', '#000000');
+  }
   root.dataset.theme = mode;
 }
 

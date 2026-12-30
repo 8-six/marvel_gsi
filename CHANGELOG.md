@@ -3,6 +3,7 @@
 ## v2.0
 
 - `gestures`: new, off by default. Uses the motion sensors of Motorola: chop for the flashlight, lift to wake, flip for Do Not Disturb, lift to silence a call and tap the back for a screenshot. Each one has its own option
+- Settings screen: new look, like the BakaSU manager. `Home` shows the state of the module and the device
 
 ## v1.9
 

@@ -102,4 +102,17 @@ export const FIXES = [
     about: 'Play it in SD, because HD does not start',
     options: [],
   },
+  {
+    id: 'gestures',
+    name: 'Moto gestures',
+    icon: 'waving_hand',
+    about: 'Use the motion sensors of the phone',
+    options: [
+      { key: 'gestures.chop', name: 'Chop twice for the flashlight', about: 'Do it again to turn it off' },
+      { key: 'gestures.lift', name: 'Lift to wake', about: 'Pick up the phone to turn the screen on' },
+      { key: 'gestures.flip', name: 'Flip for Do Not Disturb', about: 'While the screen faces down' },
+      { key: 'gestures.silence', name: 'Lift to silence', about: 'Stops the ringtone of a call' },
+      { key: 'gestures.back-tap', name: 'Tap the back for a screenshot', about: null },
+    ],
+  },
 ];

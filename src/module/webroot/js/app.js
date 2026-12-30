@@ -20,10 +20,10 @@ import {
   actionItem,
   chip,
   el,
+  group,
   iconButton,
   item,
   itemText,
-  progress,
   segments,
   snackbar,
   subheader,
@@ -34,16 +34,17 @@ import {
 const $ = (id) => document.getElementById(id);
 
 const TABS = [
+  { screen: 'home', name: 'Home', icon: 'home' },
   { screen: 'fixes', name: 'Fixes', icon: 'tune' },
   { screen: 'log', name: 'Log', icon: 'description' },
-  { screen: 'device', name: 'Device', icon: 'smartphone' },
+  { screen: 'settings', name: 'Settings', icon: 'settings' },
 ];
 
 const SCREENS = {
+  home: drawHome,
   fixes: drawFixes,
   fix: drawFix,
   log: drawLog,
-  device: drawDevice,
   settings: drawSettings,
   report: drawReport,
 };
@@ -86,6 +87,7 @@ function draw(route) {
   const isTab = TABS.some(({ screen }) => screen === route.screen);
 
   document.body.classList.toggle('with-nav', isTab);
+  document.body.classList.remove('small-title');
   for (const button of $('nav').children) {
     button.setAttribute('aria-current', button.dataset.screen === route.screen ? 'page' : 'false');
   }
@@ -93,18 +95,16 @@ function draw(route) {
   SCREENS[route.screen](route);
 }
 
-function drawPage({ title, subtitle, actions = [] }, ...content) {
+function drawPage({ title, actions = [] }, ...content) {
   const isTab = document.body.classList.contains('with-nav');
   const headline = el('h1', {}, title);
-  const intro = subtitle ? el('p', {}, subtitle) : null;
 
   $('app-bar').replaceChildren(
     ...(isTab ? [] : [iconButton('arrow_back', 'Back', goBack)]),
     el('span', { className: 'app-bar-title', 'aria-hidden': true }, title),
     ...actions,
-    ...(isTab ? [iconButton('settings', 'Settings', () => push({ screen: 'settings' }))] : []),
   );
-  $('page').replaceChildren(el('div', {}, el('div', { className: 'headline' }, headline, intro), ...content));
+  $('page').replaceChildren(el('div', {}, el('div', { className: 'headline' }, headline), ...content));
 
   headlineObserver.disconnect();
   headlineObserver.observe(headline);
@@ -159,11 +159,7 @@ const change = async (key, value) => setStatus(await changeSetting(key, value));
 
 function drawFixes() {
   const fixes = FIXES.toSorted((a, b) => isBroken(b) - isBroken(a));
-
-  drawPage(
-    { title: 'Marvel GSI Fix', subtitle: status.firstBoot ? 'Reboot to start the module' : null },
-    ...fixes.map(fixItem),
-  );
+  drawPage({ title: 'Fixes' }, group(...fixes.map(fixItem)));
 }
 
 function fixItem(fix) {
@@ -191,12 +187,13 @@ function drawFix({ id }) {
   const log = el('div', {}, loading());
   const readLog = () => load(['log', fix.id], (text) => log.replaceChildren(logView(text)));
 
-  const state = el('span');
+  const state = el('span', { className: 'hero-title' });
   const mainSwitch = switchButton(
-    'main-switch',
+    'hero',
     isOn(fix),
     (value) => change(`${fix.id}.enabled`, value),
-    state,
+    icon(fix.icon),
+    el('span', { className: 'item-text' }, state, el('span', { className: 'hero-detail' }, fix.about)),
   );
   onStatus(() => {
     state.textContent = describe(fix);
@@ -208,9 +205,9 @@ function drawFix({ id }) {
   );
 
   drawPage(
-    { title: fix.name, subtitle: fix.about },
+    { title: fix.name },
     mainSwitch,
-    ...options,
+    ...(options.length > 0 ? [subheader('Options'), group(...options)] : []),
     fix.action ? fixAction(fix, readLog) : null,
     subheader('Log'),
     log,
@@ -304,9 +301,14 @@ function drawLog() {
   attempt(readLog);
 }
 
-function drawDevice() {
+function drawHome() {
   const content = el('div', {}, loading());
-  drawPage({ title: 'Device' }, content);
+  drawPage(
+    { title: 'Marvel GSI Fix', actions: [iconButton('restart_alt', 'Reboot', askReboot)] },
+    moduleState(),
+    content,
+  );
+  document.body.classList.add('small-title');
 
   attempt(() =>
     load(['device'], (text) => {
@@ -314,6 +316,32 @@ function drawDevice() {
       content.replaceChildren(deviceFacts());
     }),
   );
+}
+
+function moduleState() {
+  const card = el('div', { className: 'hero' });
+
+  onStatus(() => {
+    const broken = FIXES.filter(isBroken);
+    const title = status.firstBoot ? 'Reboot to start' : broken.length > 0 ? 'Needs attention' : 'Working';
+    const detail =
+      broken.length > 0
+        ? `Stopped: ${broken.map(({ name }) => name).join(', ')}`
+        : `${FIXES.filter(isOn).length} of ${FIXES.length} fixes on`;
+
+    card.classList.toggle('broken', broken.length > 0);
+    card.replaceChildren(
+      icon(broken.length > 0 ? 'warning' : 'check_circle'),
+      el(
+        'span',
+        { className: 'item-text' },
+        el('span', { className: 'hero-title' }, title, el('span', { className: 'badge' }, status.version)),
+        el('span', { className: 'hero-detail' }, detail),
+      ),
+    );
+  });
+
+  return card;
 }
 
 const GENERATIONS = { NR: '5G', LTE: '4G', UMTS: '3G', GSM: '2G' };
@@ -334,29 +362,32 @@ function deviceFacts() {
   const usedMemory = totalMemory - device.get('memory.available_mb');
   const gigabytes = (megabytes) => (megabytes / 1024).toFixed(1);
   const battery = device.get('battery.level');
+  const warnings = device.all('warning');
   const untested = device.get('device.firmware') === 'tested' ? '' : ' (not tested with this module)';
 
   return el(
     'div',
     {},
-    ...device.all('warning').map(warning),
-    item('battery', 'Battery', `${battery}%, ${device.get('battery.temperature')} °C`),
-    progress(battery),
-    item('memory', 'Memory', `${gigabytes(usedMemory)} of ${gigabytes(totalMemory)} GB`),
-    progress((usedMemory / totalMemory) * 100),
+    ...(warnings.length > 0 ? [subheader('Warnings'), group(...warnings.map(warning))] : []),
 
-    subheader('System'),
-    item(null, 'Model', device.get('device.model')),
-    item(null, 'Android', `${device.get('device.android')}, security patch ${device.get('device.patch')}`),
-    item(null, 'ROM', device.get('device.rom')),
-    item(null, 'Firmware', device.get('device.vendor') + untested),
-    item(null, 'Kernel', device.get('device.kernel')),
-    item(null, 'Added to the boot time', `${device.get('module.post_fs_data_seconds') || 0} s`),
+    subheader('Device'),
+    group(
+      item(null, 'Model', device.get('device.model')),
+      item(null, 'Battery', `${battery}%, ${device.get('battery.temperature')} °C`),
+      item(null, 'Memory', `${gigabytes(usedMemory)} of ${gigabytes(totalMemory)} GB`),
+      item(null, 'Android', `${device.get('device.android')}, security patch ${device.get('device.patch')}`),
+      item(null, 'ROM', device.get('device.rom')),
+      item(null, 'Firmware', device.get('device.vendor') + untested),
+      item(null, 'Kernel', device.get('device.kernel')),
+      item(null, 'Added to the boot time', `${device.get('module.post_fs_data_seconds') || 0} s`),
+    ),
 
     subheader('Mobile network'),
-    item(null, 'SIM 1', simText(device.get('network.sim1'))),
-    item(null, 'SIM 2', simText(device.get('network.sim2'))),
-    item(null, 'VoLTE service', imsText()),
+    group(
+      item(null, 'SIM 1', simText(device.get('network.sim1'))),
+      item(null, 'SIM 2', simText(device.get('network.sim2'))),
+      item(null, 'VoLTE service', imsText()),
+    ),
   );
 }
 
@@ -367,7 +398,7 @@ const THEMES = [
 ];
 
 function drawSettings() {
-  const look = el('div');
+  const look = group();
 
   const change = (values) =>
     fade(() => {
@@ -390,7 +421,11 @@ function drawSettings() {
 
   const drawLook = () =>
     look.replaceChildren(
-      segments('Theme', THEMES, appearance.theme, (theme) => change({ theme })),
+      el(
+        'div',
+        { className: 'segments-item' },
+        segments('Theme', THEMES, appearance.theme, (theme) => change({ theme })),
+      ),
       el(
         'div',
         { className: 'colors', role: 'radiogroup', 'aria-label': 'Color' },
@@ -412,14 +447,18 @@ function drawSettings() {
     look,
 
     subheader('Module'),
-    actionItem('description', 'Report', 'Copy or save it to ask for help', () => push({ screen: 'report' })),
-    actionItem('delete_sweep', 'Clear logs', null, askClearLogs),
-    actionItem('settings_backup_restore', 'Reset fixes', 'Back to the defaults', askReset),
+    group(
+      actionItem('description', 'Report', 'Copy or save it to ask for help', () => push({ screen: 'report' })),
+      actionItem('delete_sweep', 'Clear logs', null, askClearLogs),
+      actionItem('settings_backup_restore', 'Reset fixes', 'Back to the defaults', askReset),
+    ),
 
     subheader('About'),
-    actionItem('releases', 'Version', status.version, () => attempt(() => run('open', 'releases'))),
-    updateItem(),
-    actionItem('code', 'Source code', 'github.com/8-six/marvel_gsi_fix', () => attempt(() => run('open', 'source'))),
+    group(
+      actionItem('releases', 'Version', status.version, () => attempt(() => run('open', 'releases'))),
+      updateItem(),
+      actionItem('code', 'Source code', 'github.com/8-six/marvel_gsi_fix', () => attempt(() => run('open', 'source'))),
+    ),
   );
 }
 
@@ -487,10 +526,7 @@ function drawReport() {
   drawPage(
     {
       title: 'Report',
-      actions: [
-        iconButton('content_copy', 'Copy', () => copy(text)),
-        iconButton('download', 'Save', saveReport),
-      ],
+      actions: [iconButton('content_copy', 'Copy', () => copy(text)), iconButton('download', 'Save', saveReport)],
     },
     content,
   );
@@ -540,7 +576,7 @@ async function main() {
         'button',
         { 'data-screen': screen, onclick: () => openTab(screen) },
         el('span', { className: 'nav-icon' }, icon(iconName)),
-        name,
+        el('span', { className: 'nav-name' }, name),
       ),
     ),
   );
@@ -550,7 +586,7 @@ async function main() {
   if (!isAvailable()) throw new Error('Open this from the KernelSU manager.');
 
   await refreshStatus();
-  start(draw, { screen: 'fixes' });
+  start(draw, { screen: 'home' });
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) attempt(refreshStatus);

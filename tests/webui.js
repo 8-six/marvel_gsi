@@ -94,7 +94,7 @@ async function openPage(browser, root, { colorScheme = 'dark', colors = '', widt
   });
 
   await page.goto(`${ORIGIN}/index.html`);
-  await page.locator('.split-item').first().waitFor();
+  await page.locator('.hero').waitFor();
   return page;
 }
 
@@ -140,6 +140,14 @@ async function main() {
       );
 
     await cssVariable('--primary', '#81d3dd');
+    await page.getByText(/security patch/).waitFor();
+    await page.getByText('Stopped: SMS').waitFor();
+    await shoot(page, 'home');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await shoot(page, 'home-bottom');
+
+    await tap('Fixes');
+    await title('Fixes');
     await shoot(page, 'fixes');
 
     await tap(/^Tap to wake/);
@@ -151,7 +159,7 @@ async function main() {
     assert.equal(config('tap-wake.double_tap_sleep'), '0');
     await shoot(page, 'option-changed');
     await tap('Back');
-    await title('Marvel GSI Fix');
+    await title('Fixes');
 
     await toggle('Display');
     await page.getByText('Off after reboot').waitFor();
@@ -162,7 +170,7 @@ async function main() {
     await page.getByText('gave up', { exact: true }).waitFor();
     await shoot(page, 'fix-stopped');
     await page.goBack();
-    await title('Marvel GSI Fix');
+    await title('Fixes');
 
     await tap(/^Mobile network/);
     await tap('Allow 4G and 5G now');
@@ -170,13 +178,16 @@ async function main() {
     assert.match(read('calls'), /set-allowed-network-types-for-users -s 0/);
     await shoot(page, 'network-allowed');
     await tap('Back');
-    await title('Marvel GSI Fix');
+    await title('Fixes');
 
     await tap('Log');
     await page.getByText('gave up', { exact: true }).waitFor();
     const messages = await page.locator('.log-message').allTextContents();
     const inOrder = ['driver mounted', 'driver patched', 'exited with code 139', 'gave up'];
-    assert.deepEqual(messages.filter((text) => inOrder.includes(text)), inOrder);
+    assert.deepEqual(
+      messages.filter((text) => inOrder.includes(text)),
+      inOrder,
+    );
     await shoot(page, 'log');
     await tap('Problems');
     assert.equal(await page.locator('.log-line').count(), 2);
@@ -189,11 +200,16 @@ async function main() {
     await page.getByText('Copied').waitFor();
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /12-28 08:02:10 I\/sms: starting/);
 
-    await tap('Device');
-    await page.getByText(/security patch/).waitFor();
-    await shoot(page, 'device');
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await shoot(page, 'device-bottom');
+    await tap('Fixes');
+    await tap(/^Moto gestures/);
+    await toggle(/Moto gestures|Off/);
+    await page.getByText(/^Active/).waitFor();
+    await toggle(/Tap the back/);
+    await page.waitForFunction(() => !document.querySelector('[role=switch]:disabled'));
+    assert.equal(config('gestures.back-tap'), '1');
+    await shoot(page, 'gestures');
+    await tap('Back');
+    await title('Fixes');
 
     await tap('Settings');
     await title('Settings');
@@ -266,7 +282,7 @@ async function main() {
     assert.match(read('calls'), /ksud module install/);
     await shoot(page, 'update-installed');
 
-    await tap('Back');
+    await tap('Fixes');
     await toggle('Camera');
     await reboot.click();
     await dialog.getByRole('button', { name: 'Reboot' }).click();
@@ -292,7 +308,8 @@ async function main() {
     const animations = await quick.evaluate(() => document.getAnimations().map((a) => a.animationName));
     assert.ok(animations.includes('tab-in'), 'a tab change is animated');
 
-    await quick.getByRole('button', { name: 'Settings' }).click();
+    await quick.locator('#nav').getByText('Fixes').click();
+    await quick.getByRole('button', { name: /^Camera/ }).click();
     await quick.waitForTimeout(500);
     await quick.goBack();
     await quick.waitForTimeout(80);
@@ -306,6 +323,8 @@ async function main() {
     fs.writeFileSync(path.join(data, 'state/fingerprint.status'), 'off: 2 boots did not finish\n');
 
     const light = await openPage(browser, root, { colorScheme: 'light' });
+    await shoot(light, 'light-theme-home');
+    await light.getByRole('button', { name: 'Fixes' }).click();
     await light.getByRole('button', { name: /^Fingerprint/ }).click();
     await light.getByText('Off: 2 boots did not finish').waitFor();
     await shoot(light, 'light-theme-safety-switch');
@@ -313,7 +332,9 @@ async function main() {
     fs.writeFileSync(path.join(root, 'colors'), '');
     const managerColors = ':root { --primary: #ffb59d; --surface: #140c0a; --onSurface: #f1dfd9; }';
     const fallback = await openPage(browser, root, { colors: managerColors, width: 360 });
-    const primary = await fallback.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary'));
+    const primary = await fallback.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--primary'),
+    );
     assert.equal(primary.trim(), '#ffb59d', 'without colors from Android, use the ones from the manager');
 
     const green = await openPage(browser, root, { width: 360 });

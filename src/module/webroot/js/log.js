@@ -1,7 +1,7 @@
 // Log lines look like "12-29 21:18:40 W/sms: exited with code 139". The native programs also write
 // lines without a time, which belong to the line before them.
 
-import { el, subheader } from './ui.js';
+import { el, group, subheader } from './ui.js';
 
 const LINE = /^(\d\d-\d\d) (\d\d:\d\d:\d\d) ([IWE])\/([a-z-]+): (.*)$/;
 
@@ -44,20 +44,28 @@ export function logView(text, { showSource = false, problemsOnly = false } = {})
   let entries = sortByTime(parseLog(text));
   if (problemsOnly) entries = entries.filter(({ level }) => level !== 'I');
 
-  const view = el('div', { className: `log ${showSource ? 'with-source' : ''}` });
+  const view = el('div', { className: 'log' });
   let lastDate = '';
+  let lines;
 
   for (const { date, time, level, source, message } of entries) {
-    if (showSource && date && date !== lastDate) view.append(subheader(dateTitle(date)));
+    if (!lines || (showSource && date && date !== lastDate)) {
+      lines = group();
+      view.append(...(showSource && date ? [subheader(dateTitle(date))] : []), lines);
+    }
     lastDate = date;
 
-    view.append(
+    lines.append(
       el(
         'div',
         { className: `log-line level-${level.toLowerCase()}` },
-        el('time', {}, time),
-        showSource ? el('span', { className: 'log-source' }, source) : null,
         el('span', { className: 'log-message' }, message),
+        el(
+          'span',
+          { className: 'log-origin' },
+          el('time', {}, time),
+          showSource ? el('span', { className: 'log-source' }, source) : null,
+        ),
       ),
     );
   }
