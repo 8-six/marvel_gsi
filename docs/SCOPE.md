@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.4 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.5 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -21,7 +21,8 @@ Plan of the module that joins the five old ones. **v1.4 is on `develop`.** v1.0 
 | v1.2 | Protection against a black screen | A normal boot on the phone does not trigger it |
 | v1.3 | Faster settings screen | Checked on the phone |
 | v1.4 | Fingerprint recovery and the text of the fingerprint sheet | Checked on the phone |
-| v1.5 | Display, charging and touch settings | The controls are found in the driver |
+| v1.5 | Charge limit and DC dimming | Checked on the phone, the limit with a real charger |
+| Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0
 
@@ -90,23 +91,33 @@ Another module that breaks SystemUI can make this one turn off its fixes by mist
 | Item | How | Confidence |
 |:---|:---|:---:|
 | Fingerprint returns if the service restarts | `resetprop -w` waits for the process to change, then the mounts are done again and removed. Checked on the phone: about 10 s after the service was killed | high |
-| Text of the fingerprint sheet | An overlay for the style that only this text uses, mounted over the unused "Wide" cutout. No app and no Vector. Still to be checked on the phone after a reboot | medium |
+| Text of the fingerprint sheet | An overlay for the style that only this text uses, mounted over the unused "Wide" cutout. No app and no Vector. Checked on the phone | high |
 
 ### v1.5
 
-Everything off by default.
+Off by default. They start and stop at once, without a reboot.
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Refresh rate | `peak_refresh_rate` and `min_refresh_rate`. The panel offers 60, 90, 120 and 144 Hz | high |
-| Colors | `display_color_mode`. The panel reports native, sRGB and Display P3 | high |
-| Charge limit | `upper_limit` and `lower_limit` of the `qpnp_adaptive_charge` kernel module, now `-1` (off). The Motorola health service writes to them. Must return to `-1` if the module fails or is removed | medium |
-| DC dimming | `setDcMode` in the Motorola service `IDisplayPanel`. `panelDC` shows the state, now `0` | medium |
+| Charge limit | `upper_limit` and `lower_limit` of the `qpnp_adaptive_charge` kernel module, as 80 and 75. `-1` is off, also after every boot. The status changed to "Not charging" in a test, but with a weak USB port: to be checked with a real charger | medium |
+| DC dimming | `setDcMode` in the Motorola service `IDisplayPanel`. The driver turns it off every time the screen turns on, so the module waits for `debug.tracing.screen_state` and turns it on again | high |
+
+The ROM already has these, so the module does not repeat them:
+
+| Item | Where |
+|:---|:---|
+| Refresh rate | TrebleDroid settings, forced FPS. It wins over `peak_refresh_rate` and `min_refresh_rate`, which are ignored while it is on |
+| Colors | Android display settings |
+
+### Later
+
+Read on the phone on 2026-12-30, without changing anything.
+
+| Item | How | Confidence |
+|:---|:---|:---:|
 | Double tap in the pocket | `pocket_mode` of the touch driver, now `0`. The Motorola touch service writes to it | medium |
 | Touch sensitivity | `sample`, `interpolation` and `edge`, all `0` now. The values are not known | low |
 | Moto gestures | The sensors exist: chop, flip to mute, lift to view and back tap. They need a program that listens all the time | low |
-
-Read on the phone on 2026-12-30, without changing anything.
 
 ## RKP
 

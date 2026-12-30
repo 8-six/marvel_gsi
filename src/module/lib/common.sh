@@ -7,7 +7,10 @@ CONFIG_DIR=$DATA_DIR/config
 STATE_DIR=$DATA_DIR/state
 LOG_DIR=$DATA_DIR/logs
 
-FEATURES="fingerprint display camera sms tap-wake network volte"
+FEATURES="fingerprint display camera sms tap-wake network volte charge-limit dc-dimming"
+
+# These start and stop at once, without a reboot, and are off by default.
+LIVE_FEATURES="charge-limit dc-dimming"
 OPTIONS="fingerprint.keep_mounts display.fingerprint_text sms.force tap-wake.finger_wake tap-wake.double_tap_sleep"
 
 LEGACY_MODULES="
@@ -61,7 +64,7 @@ read_setting() {
   fi
 
   case "$2" in
-    volte.enabled | *.keep_mounts | *.force) setting=0 ;;
+    volte.enabled | charge-limit.enabled | dc-dimming.enabled | *.keep_mounts | *.force) setting=0 ;;
     *) setting=1 ;;
   esac
 }

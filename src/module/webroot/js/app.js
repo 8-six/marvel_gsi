@@ -402,7 +402,7 @@ function drawSettings() {
     subheader('Module'),
     actionItem('description', 'Report', 'Copy or save it to ask for help', () => push({ screen: 'report' })),
     actionItem('delete_sweep', 'Clear logs', null, askClearLogs),
-    actionItem('settings_backup_restore', 'Reset fixes', 'All on, except VoLTE', askReset),
+    actionItem('settings_backup_restore', 'Reset fixes', 'Back to the defaults', askReset),
 
     subheader('About'),
     actionItem('releases', 'Version', status.version, () => attempt(() => run('open', 'releases'))),
@@ -452,7 +452,7 @@ function askReset() {
   confirm({
     name: 'settings_backup_restore',
     title: 'Reset fixes?',
-    text: 'Turns on every fix except VoLTE and resets their options.',
+    text: 'Turns on every fix, except the ones that are off by default, and resets their options.',
     action: 'Reset',
     onconfirm: () =>
       attempt(async () => {

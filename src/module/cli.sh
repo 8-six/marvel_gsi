@@ -52,7 +52,29 @@ set_option() {
   contains "$(all_keys | tr '\n' ' ')" "$1" || die "unknown setting: $1"
   contains "0 1" "$2" || die "the value must be 0 or 1"
   config_set "$1" "$2"
+  contains "$LIVE_FEATURES" "${1%.enabled}" && apply_now "${1%.enabled}"
   print_status
+}
+
+apply_now() {
+  FEATURE=$1
+  dir=$MODDIR/features/$1
+
+  if is_on "$1.enabled"; then
+    state_unset "$1.status"
+    setsid sh "$dir/service.sh" > /dev/null 2>&1 < /dev/null &
+
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      [ -e "$STATE_DIR/$1.status" ] && break
+      sleep 0.2
+    done
+  else
+    sh "$dir/off.sh"
+    set_status off
+  fi
+
+  mkdir -p "$STATE_DIR/booted"
+  config_get "$1.enabled" > "$STATE_DIR/booted/$1.enabled"
 }
 
 print_log() {
@@ -103,6 +125,10 @@ unlock_network() {
 restore_defaults() {
   for key in $(all_keys); do
     config_unset "$key"
+  done
+
+  for feature in $LIVE_FEATURES; do
+    apply_now "$feature"
   done
 }
 

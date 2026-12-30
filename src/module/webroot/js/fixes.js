@@ -74,4 +74,18 @@ export const FIXES = [
     about: 'Experimental, not tested yet',
     options: [],
   },
+  {
+    id: 'charge-limit',
+    name: 'Charge limit',
+    icon: 'battery',
+    about: 'Stop at 80%, start again at 75%',
+    options: [],
+  },
+  {
+    id: 'dc-dimming',
+    name: 'DC dimming',
+    icon: 'brightness',
+    about: 'Less flicker at low brightness',
+    options: [],
+  },
 ];

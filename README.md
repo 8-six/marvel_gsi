@@ -21,6 +21,10 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
 | `network` | 4G and 5G may be blocked | Allows both, once per SIM slot |
 | `volte` | VoLTE turned on by hand | Forces VoLTE. **Not tested**, off by default |
+| `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
+| `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
+
+`charge-limit` and `dc-dimming` start and stop at once. The others need a reboot.
 
 To unlock with your fingerprint while the screen is off, keep both `fingerprint` and `tap-wake` on.
 
@@ -53,7 +57,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `volte` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `volte`, `charge-limit` and `dc-dimming` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |

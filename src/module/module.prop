@@ -1,7 +1,7 @@
 id=marvel_gsi_fix
 name=Marvel GSI Fix
-version=v1.4
-versionCode=140
+version=v1.5
+versionCode=150
 author=8-six
 description=Fixes fingerprint, SMS, double tap, display, camera and mobile network on the Motorola Edge 70 Fusion (marvel) running a GSI.
 updateJson=https://github.com/8-six/marvel_gsi/releases/latest/download/update.json

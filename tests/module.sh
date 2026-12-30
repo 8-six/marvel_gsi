@@ -292,18 +292,48 @@ echo 0 > "$CONFIG/volte.enabled"
 run_sh "$MODULE/service.sh" 2> /dev/null
 check "volte: turning it off undoes the property" 'grep -q "delete persist.dbg.volte_avail_ovr" $CALLS'
 
+mkdir -p "$ROOT/sys/module/qpnp_adaptive_charge/parameters" "$ROOT/sys/class/drm/card0-DSI-1"
+echo 0 > "$ROOT/sys/class/drm/card0-DSI-1/panelDC"
+fake_command service "echo \"service \$*\" >> $CALLS
+echo \"\$5\" > $ROOT/sys/class/drm/card0-DSI-1/panelDC"
+fake_command resetprop "busybox sleep 1"
+set_prop debug.tracing.screen_state 2
+limits() { cat "$ROOT"/sys/module/qpnp_adaptive_charge/parameters/{upper,lower}_limit | tr '\n' ' '; }
+touch "$ROOT"/sys/module/qpnp_adaptive_charge/parameters/{upper,lower}_limit
+
+cli set charge-limit.enabled 1 > "$ROOT/status"
+check "charge-limit: starts at once, without a reboot" '
+  [ "$(limits)" = "80 75 " ] && grep -qx status.charge-limit=active $ROOT/status && ! grep -q changed=charge $ROOT/status'
+cli set charge-limit.enabled 0 > "$ROOT/status"
+check "charge-limit: stops at once" '
+  [ "$(limits)" = "-1 -1 " ] && grep -qx status.charge-limit=off $ROOT/status && ! grep -q changed=charge $ROOT/status'
+
+: > "$CALLS"
+cli set dc-dimming.enabled 1 > "$ROOT/status"
+check "dc-dimming: starts at once" 'grep -qx status.dc-dimming=active $ROOT/status'
+busybox sleep 1
+echo 0 > "$ROOT/sys/class/drm/card0-DSI-1/panelDC"
+busybox sleep 1
+check "dc-dimming: comes back if the panel turns it off late" '[ $(grep -c "i32 1" $CALLS) = 2 ]'
+cli set dc-dimming.enabled 0 > "$ROOT/status"
+busybox sleep 1.2
+: > "$CALLS"
+busybox sleep 1
+check "dc-dimming: stops at once" '[ ! -s $CALLS ] && grep -qx status.dc-dimming=off $ROOT/status'
+fake_command resetprop "echo \"resetprop \$*\" >> $CALLS"
+
 run_sh "$MODULE/action.sh" > "$ROOT/report" 2>&1
 check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:" $ROOT/report'
 
 unlink "$ROOT/system/bin/qcom-atel-ready"
 unlink "$DRIVER_COPY"
-for feature in fingerprint display camera sms tap-wake network volte; do
+for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming; do
   echo 1 > "$CONFIG/$feature.enabled"
 done
 : > "$CALLS"
 
 run_sh "$MODULE/post-fs-data.sh"
-for feature in display camera sms tap-wake network volte; do
+for feature in display camera sms tap-wake network volte charge-limit dc-dimming; do
   run_service "$feature"
 done
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5
+
+Two options from the stock ROM, off by default. They start and stop at once, without a reboot:
+
+- `charge-limit`: stops charging at 80% and starts again at 75%
+- `dc-dimming`: less flicker at low brightness
+
 ## v1.4
 
 - Fingerprint: comes back by itself in about 10 seconds if its service restarts. Before, it needed a reboot
