@@ -190,11 +190,23 @@ The RestlessOS README says that hardware attestation does not work on a GSI, so 
 - The message comes from the manufacturer's KeyMint, while building the request. The cause is unknown. There are equal reports on other Qualcomm devices, without a confirmed solution, even with a locked bootloader ([#1331](https://github.com/crdroidandroid/issue_tracker/issues/1331), [#1292](https://github.com/crdroidandroid/issue_tracker/issues/1292), [#94](https://github.com/beakthoven/TrickyStoreOSS/issues/94)).
 - **Risk of turning it on anyway:** the system would keep trying an RKP that fails, which may delay or break the current attestation.
 - The secure chip answers `-18` to the request and `-100` (not implemented) to the second attempt, in the old format. `-18` is the same code as in report #1331, on another Android 17 ROM.
-- Keystore also failed with `SECURE_HW_COMMUNICATION_FAILED` when creating keys for apps, right after the RKP failure. Either attestation is broken even without RKP, or turning RKP on makes it worse: these cases still have to be separated.
+- Keystore also failed with `SECURE_HW_COMMUNICATION_FAILED` when creating keys for apps, right after the RKP failure. The test of 2026-12-30 below shows that RKP is not the cause.
 - The KeyMint service only mentions these system properties: `ro.boot.vbmeta.device_state`, `ro.build.version.release` and `ro.build.version.security_patch`. Setting the real bootloader state and the stock date on a running system did not change the error.
 - StrongBox is not an alternative: the vendor only starts it with `ro.boot.strongbox_support=true`. Do not force it.
 - **Closed on the module side.** To reopen: run the same `csr` on the stock ROM with the bootloader unlocked. If it also fails there, the GSI is not the cause.
 - The `BASIC` in the README has to be measured again without modules that change attestation.
+
+### Measured on 2026-12-30
+
+A test app made EC and RSA keys. RKP was off, and no module that changes attestation was installed.
+
+| Key | Result |
+|:---|:---|
+| Without attestation | The secure chip makes the key |
+| With attestation | Fails with `SECURE_HW_COMMUNICATION_FAILED` |
+
+- Thus attestation fails without RKP and without these modules. Usual app keys operate correctly.
+- The probable cause is that the chip has no attestation key available with the bootloader unlocked. Widevine L1 fails at the same step.
 
 ## Similar problems, already checked
 
