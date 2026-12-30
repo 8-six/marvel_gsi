@@ -47,7 +47,7 @@ esac"
   *) printf '  level: 76\n  temperature: 314\n' ;;
 esac"
   echo 'Window{1 u0 NotificationShade}' > "$ROOT/focus"
-  fake_command app_process "echo app_process >> $CALLS
+  fake_command app_process "echo \"app_process \$*\" >> $CALLS
 [ \"\$2\" = AllowNetworks ] && echo none || echo 5"
   fake_command mount "exit 1"
 

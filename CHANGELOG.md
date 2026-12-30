@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.1
+
+- `display`: the text of the fingerprint sheet has the same distance to the icon and to the lines from the app in all apps
+
 ## v1.8
 
 - `volte`: on by default. With 4G working since v1.7, it registers on both SIMs and calls connect

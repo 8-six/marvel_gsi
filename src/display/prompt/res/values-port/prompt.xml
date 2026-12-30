@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The text under the fingerprint icon, which falls inside the 3-button navigation bar. An
-         overlay replaces the whole style, so the other values are copies of the ones in SystemUI. -->
+    <!-- The fingerprint text is under the icon, inside the 3-button navigation bar. It goes over the
+         icon, in the space of PROMPT_GAP_PX in service.sh of the display fix. An overlay replaces the
+         whole style, so the other values are copies of the ones in SystemUI. -->
+    <!-- From 2678 to 2286 px. The icon starts at 2398 px, which leaves 24 dp below the text. -->
     <style name="TextAppearance.AuthCredential.Indicator" parent="@android:style/TextAppearance.Material.Body1">
-        <!-- From 2678 to 2342 px: over the icon, which goes from 2398 to 2610 px. -->
-        <item name="android:translationY">-336px</item>
+        <item name="android:translationY">-392px</item>
         <item name="android:textSize">14sp</item>
         <item name="android:lineHeight">20sp</item>
         <item name="android:letterSpacing">0.0178571</item>
@@ -13,5 +14,41 @@
         <item name="android:ellipsize">marquee</item>
         <item name="android:marqueeRepeatLimit">marquee_forever</item>
         <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- Without a description, SystemUI shows an empty view of 24 dp (68 px) in its place. The other
+         contents get the same 68 px below them, so the text has the same distance to all. -->
+    <style name="TextAppearance.AuthCredential.Description" parent="@android:style/TextAppearance.Material.Body1">
+        <item name="android:paddingBottom">68px</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.0178571</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@android:color/system_on_surface_light</item>
+    </style>
+
+    <!-- Its parent is the style above, but the button already has the 68 px. -->
+    <style name="TextAppearance.AuthCredential.ContentViewWithButtonDescription" parent="@android:style/TextAppearance.Material.Body1">
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.0178571</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@android:color/system_on_surface_light</item>
+    </style>
+
+    <style name="AuthCredentialContentViewStyle" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingBottom">68px</item>
+    </style>
+
+    <!-- The background ends 68 px before the view: 16 dp + 68 px = 113 px. -->
+    <style name="AuthCredentialVerticalListContentViewStyle" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/biometric_prompt_vertical_list_content_view_background</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">113px</item>
     </style>
 </resources>

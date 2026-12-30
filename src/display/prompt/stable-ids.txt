@@ -1,1 +1,6 @@
 com.android.internal.display.cutout.emulation.wide:style/TextAppearance.AuthCredential.Indicator = 0x7f200000
+com.android.internal.display.cutout.emulation.wide:style/TextAppearance.AuthCredential.Description = 0x7f200001
+com.android.internal.display.cutout.emulation.wide:style/TextAppearance.AuthCredential.ContentViewWithButtonDescription = 0x7f200002
+com.android.internal.display.cutout.emulation.wide:style/AuthCredentialContentViewStyle = 0x7f200003
+com.android.internal.display.cutout.emulation.wide:style/AuthCredentialVerticalListContentViewStyle = 0x7f200004
+com.android.internal.display.cutout.emulation.wide:drawable/biometric_prompt_vertical_list_content_view_background = 0x7f210000

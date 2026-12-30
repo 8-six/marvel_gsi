@@ -232,7 +232,11 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 
 - The sensor and the bar have consistent sizes. The display fix is not involved.
 - The cause is the SystemUI layout: the text is 24 dp below the icon, without considering the bar. There are only 27 px between them.
-- Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), but the text has its own style, `TextAppearance.AuthCredential.Indicator`. The module replaces it, only in portrait, and moves the text up to the free space between 2330 and 2398, with `translationY`. See v1.4.
+- Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), but the text has its own style, `TextAppearance.AuthCredential.Indicator`. The module replaces it, only in portrait, and moves the text up over the icon with `translationY`.
+- That space was only 68 px high, and the text looked attached to the title and to the icon. In v1.8.1, the text goes from 2286 to 2330: 16 dp under the last line of the app and 24 dp over the icon.
+- The space over the text changed with the app. Without a description, as in 1Password, SystemUI shows an empty view of 68 px (`customized_view_container`). Its height has no resource to change.
+- The common space (`biometric_prompt_top_scroll_view_bottom_padding`) is thus 89 px. The styles of the description, of the list and of the "More options" content add the 68 px that the empty view gives to the others.
+- SystemUI writes this text in the language of the system. The app writes the other lines.
 - A separate APK for Vector is no longer needed.
 
 ## Risks in v1.0

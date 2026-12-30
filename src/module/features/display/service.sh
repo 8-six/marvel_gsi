@@ -8,15 +8,21 @@ MODDIR=${0%/*/*/*}
 . "$MODDIR/lib/common.sh"
 
 SIDE_PX=45
-BOTTOM_PX=31 # 144 px bar - 62 px icons - 2 * 31 px = 20 px on top
+BOTTOM_PX=31     # 144 px bar - 62 px icons - 2 * 31 px = 20 px on top
+PROMPT_GAP_PX=89 # Over the fingerprint icon. MarvelPrompt.apk adds 68 px more.
 
 is_gsi || exit 0
 
+set -- MarvelBarSide rounded_corner_content_padding $SIDE_PX \
+  MarvelBarBottom status_bar_bottom_aligned_margin_rotation_0 $BOTTOM_PX
+
+if is_on display.fingerprint_text; then
+  set -- "$@" MarvelPromptGap biometric_prompt_top_scroll_view_bottom_padding $PROMPT_GAP_PX
+fi
+
 # Prints when the margins were applied, in 1/100 s since boot, like /proc/<pid>/stat.
 applied_at=$(
-  CLASSPATH=$MODDIR/features/display/bar.jar app_process / Bar \
-    MarvelBarSide rounded_corner_content_padding $SIDE_PX \
-    MarvelBarBottom status_bar_bottom_aligned_margin_rotation_0 $BOTTOM_PX 2> /dev/null
+  CLASSPATH=$MODDIR/features/display/bar.jar app_process / Bar "$@" 2> /dev/null
 )
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do

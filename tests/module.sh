@@ -261,6 +261,17 @@ run_service fingerprint
 check "fingerprint: says when it could not recover" 'grep -q "^error: .*reboot" $STATE/fingerprint.status'
 cp "$ROOT/hal.sh" "$MODULE/features/fingerprint/hal.sh"
 
+turn_on display
+: > "$CALLS"
+run_service display
+check "display: makes space for the fingerprint text" 'grep -q "MarvelPromptGap .* 89" $CALLS'
+echo 0 > "$CONFIG/display.fingerprint_text"
+: > "$CALLS"
+run_service display
+check "display: keeps the original space when the text option is off" \
+  'grep -q MarvelBarSide $CALLS && ! grep -q MarvelPromptGap $CALLS'
+unlink "$CONFIG/display.fingerprint_text"
+
 fake_program sms/atel_ready 'echo "sms ran"'
 fake_program tap-wake/tapwake 'echo "tap-wake ran"'
 for fix in fingerprint display; do
