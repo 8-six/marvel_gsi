@@ -53,19 +53,22 @@ log_stream() {
 
 # One file per key: the features run in parallel and could overwrite a shared file.
 
-config_default() {
-  case "$1" in
-    volte.enabled | *.keep_mounts | *.force) echo 0 ;;
-    *) echo 1 ;;
+# Sets $setting, from the folder $1.
+read_setting() {
+  if [ -s "$1/$2" ]; then
+    read -r setting < "$1/$2"
+    return
+  fi
+
+  case "$2" in
+    volte.enabled | *.keep_mounts | *.force) setting=0 ;;
+    *) setting=1 ;;
   esac
 }
 
 config_get() {
-  if [ -s "$CONFIG_DIR/$1" ]; then
-    cat "$CONFIG_DIR/$1"
-  else
-    config_default "$1"
-  fi
+  read_setting "$CONFIG_DIR" "$1"
+  echo "$setting"
 }
 
 config_set() {
@@ -77,7 +80,8 @@ config_unset() {
 }
 
 is_on() {
-  [ "$(config_get "$1")" = 1 ]
+  read_setting "$CONFIG_DIR" "$1"
+  [ "$setting" = 1 ]
 }
 
 state_unset() {

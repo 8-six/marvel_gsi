@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3
+
+Faster settings screen:
+
+- The page no longer freezes while a command runs
+- Log, device and fix pages open with their content, and update it after
+- A switch needs one command instead of two
+- Shorter page animations
+
 ## v1.2
 
 Protection against a boot that ends in a black screen:

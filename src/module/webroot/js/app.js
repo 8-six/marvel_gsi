@@ -2,7 +2,7 @@ import { appearance, changeAppearance, colorOf, readWallpaperColors } from './ap
 import { FIXES } from './fixes.js';
 import { icon } from './icons.js';
 import { logView } from './log.js';
-import { isAvailable, readDevice, readStatus, run } from './module.js';
+import { changeSetting, forgetLogs, isAvailable, load, parseDevice, preload, readStatus, run } from './module.js';
 import { PALETTES } from './palettes.js';
 import { animate, confirm, goBack, openTab, push, start } from './router.js';
 import {
@@ -57,8 +57,10 @@ function onStatus(listener) {
   listener();
 }
 
-async function refreshStatus() {
-  status = await readStatus();
+const refreshStatus = async () => setStatus(await readStatus());
+
+function setStatus(value) {
+  status = value;
   statusListeners.forEach((listener) => listener());
   drawReboot();
 }
@@ -141,10 +143,7 @@ function describe(fix) {
 const needsAttention = (fix) =>
   hasChange(fix) || isBroken(fix) || ['pending', 'inactive'].includes(status.fix(fix.id).state);
 
-async function changeSetting(key, value) {
-  await run('set', key, value ? '1' : '0');
-  await refreshStatus();
-}
+const change = async (key, value) => setStatus(await changeSetting(key, value));
 
 function drawFixes() {
   const fixes = FIXES.toSorted((a, b) => isBroken(b) - isBroken(a));
@@ -164,7 +163,7 @@ function fixItem(fix) {
     el('span', { className: 'item-text' }, el('span', { className: 'item-title' }, fix.name), detail),
   );
 
-  const toggle = switchButton('item-switch', isOn(fix), (value) => changeSetting(`${fix.id}.enabled`, value));
+  const toggle = switchButton('item-switch', isOn(fix), (value) => change(`${fix.id}.enabled`, value));
   toggle.setAttribute('aria-label', fix.name);
 
   onStatus(() => {
@@ -178,13 +177,13 @@ function fixItem(fix) {
 function drawFix({ id }) {
   const fix = FIXES.find((candidate) => candidate.id === id);
   const log = el('div', {}, loading());
-  const readLog = async () => log.replaceChildren(logView(await run('log', fix.id)));
+  const readLog = () => load(['log', fix.id], (text) => log.replaceChildren(logView(text)));
 
   const state = el('span');
   const mainSwitch = switchButton(
     'main-switch',
     isOn(fix),
-    (value) => changeSetting(`${fix.id}.enabled`, value),
+    (value) => change(`${fix.id}.enabled`, value),
     state,
   );
   onStatus(() => {
@@ -193,7 +192,7 @@ function drawFix({ id }) {
   });
 
   const options = fix.options.map(({ key, name, about }) =>
-    switchButton('item', status.config(key) === '1', (value) => changeSetting(key, value), itemText(name, about)),
+    switchButton('item', status.config(key) === '1', (value) => change(key, value), itemText(name, about)),
   );
 
   drawPage(
@@ -269,10 +268,15 @@ function drawLog() {
   const drawLines = () =>
     content.replaceChildren(logView(text, { showSource: true, problemsOnly: logOptions.problemsOnly }));
 
-  const readLog = async () => {
+  const readLog = () => {
     content.replaceChildren(loading());
-    text = await run('log', 'all', ...(logOptions.old ? ['old'] : []));
-    drawLines();
+    const { old } = logOptions;
+
+    return load(['log', 'all', ...(old ? ['old'] : [])], (answer) => {
+      if (old !== logOptions.old) return;
+      text = answer;
+      drawLines();
+    });
   };
 
   drawPage(
@@ -289,13 +293,15 @@ function drawLog() {
 }
 
 function drawDevice() {
-  const content = el('div', {}, device ? deviceFacts() : loading());
+  const content = el('div', {}, loading());
   drawPage({ title: 'Device' }, content);
 
-  attempt(async () => {
-    device = await readDevice();
-    content.replaceChildren(deviceFacts());
-  });
+  attempt(() =>
+    load(['device'], (text) => {
+      device = parseDevice(text);
+      content.replaceChildren(deviceFacts());
+    }),
+  );
 }
 
 const GENERATIONS = { NR: '5G', LTE: '4G', UMTS: '3G', GSM: '2G' };
@@ -419,10 +425,12 @@ function drawReport() {
     content,
   );
 
-  attempt(async () => {
-    text = await run('report');
-    content.replaceChildren(el('pre', { className: 'report' }, text));
-  });
+  attempt(() =>
+    load(['report'], (answer) => {
+      text = answer;
+      content.replaceChildren(el('pre', { className: 'report' }, text));
+    }),
+  );
 }
 
 function askClearLogs() {
@@ -434,6 +442,7 @@ function askClearLogs() {
     onconfirm: () =>
       attempt(async () => {
         await run('clear-logs');
+        forgetLogs();
         snackbar('Logs cleared');
       }),
   });
@@ -477,6 +486,7 @@ async function main() {
     if (!document.hidden) attempt(refreshStatus);
   });
   await readWallpaperColors();
+  await preload();
 }
 
 main().catch((error) => $('page').replaceChildren(warning(error.message)));

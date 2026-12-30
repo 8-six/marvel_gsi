@@ -26,21 +26,6 @@ all_keys() {
   done
 }
 
-booted_value() {
-  if [ -s "$STATE_DIR/booted/$1" ]; then
-    cat "$STATE_DIR/booted/$1"
-  else
-    config_default "$1"
-  fi
-}
-
-needs_reboot() {
-  # The value can also be "auto", which is off.
-  [ "$(config_get "$1")" = 1 ] && now=on || now=off
-  [ "$(booted_value "$1")" = 1 ] && booted=on || booted=off
-  [ "$now" != "$booted" ]
-}
-
 print_status() {
   echo "version=$(sed -n 's/^version=//p' "$MODDIR/module.prop")"
 
@@ -48,9 +33,16 @@ print_status() {
     echo "status.$feature=$(get_status "$feature")"
   done
 
+  # Without subshells, which are slow on the phone. The value can also be "auto", which is off.
   for key in $(all_keys); do
-    echo "config.$key=$(config_get "$key")"
-    needs_reboot "$key" && echo "changed=$key"
+    read_setting "$STATE_DIR/booted" "$key"
+    [ "$setting" = 1 ] && booted=on || booted=off
+
+    read_setting "$CONFIG_DIR" "$key"
+    [ "$setting" = 1 ] && now=on || now=off
+
+    echo "config.$key=$setting"
+    [ "$now" = "$booted" ] || echo "changed=$key"
   done
 
   [ -d "$STATE_DIR/booted" ] || echo "first_boot=1"
@@ -60,6 +52,7 @@ set_option() {
   contains "$(all_keys | tr '\n' ' ')" "$1" || die "unknown setting: $1"
   contains "0 1" "$2" || die "the value must be 0 or 1"
   config_set "$1" "$2"
+  print_status
 }
 
 print_log() {
@@ -69,6 +62,7 @@ print_log() {
   [ "$2" = old ] && suffix=.log.old || suffix=.log
 
   for name in $names; do
+    [ "$1" = all ] && echo "===== $name"
     tail -n "$MAX_LOG_LINES" "$LOG_DIR/$name$suffix" 2> /dev/null
   done
   return 0

@@ -9,6 +9,7 @@ const scrollPositions = new Map();
 
 let drawRoute;
 let current;
+let transition;
 
 history.scrollRestoration = 'manual';
 
@@ -38,7 +39,14 @@ export function animate(motion, update) {
   }
 
   document.documentElement.dataset.motion = motion;
-  document.startViewTransition(update);
+  transition = document.startViewTransition(update);
+}
+
+/** Waits for the running transition, and for the browser to paint the last change. */
+export async function settled() {
+  await transition?.finished.catch(() => {});
+  if (document.hidden) return;
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 }
 
 export function openTab(screen) {

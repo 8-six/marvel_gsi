@@ -7,17 +7,20 @@ const LINE = /^(\d\d-\d\d) (\d\d:\d\d:\d\d) ([IWE])\/([a-z-]+): (.*)$/;
 
 function parseLog(text) {
   const entries = [];
+  let section = '';
 
   for (const line of text.split('\n').filter(Boolean)) {
     const match = line.match(LINE);
 
-    if (match) {
+    if (line.startsWith('===== ')) {
+      section = line.slice(6);
+    } else if (match) {
       const [, date, time, level, source, message] = match;
-      entries.push({ date, time, level, source, message });
-    } else if (entries.length > 0) {
+      entries.push({ date, time, level, source, message, section });
+    } else if (entries.length > 0 && entries.at(-1).section === section) {
       entries.at(-1).message += `\n${line}`;
     } else {
-      entries.push({ date: '', time: '', level: 'I', source: '', message: line });
+      entries.push({ date: '', time: '', level: 'I', source: section, message: line, section });
     }
   }
 

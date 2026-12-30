@@ -812,19 +812,19 @@ body .fab[hidden] {
 }
 
 [data-motion='forward']::view-transition-old(root) {
-  animation: fade-out 100ms ease-in both, slide-out-left 400ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fade-out 100ms ease-in both, slide-out-left 300ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 [data-motion='forward']::view-transition-new(root) {
-  animation: fade-in 220ms 80ms ease-out both, slide-in-right 400ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fade-in 220ms 80ms ease-out both, slide-in-right 300ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 [data-motion='back']::view-transition-old(root) {
-  animation: fade-out 100ms ease-in both, slide-out-right 400ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fade-out 100ms ease-in both, slide-out-right 300ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 [data-motion='back']::view-transition-new(root) {
-  animation: fade-in 220ms 80ms ease-out both, slide-in-left 400ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fade-in 220ms 80ms ease-out both, slide-in-left 300ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 [data-motion='theme']::view-transition-old(*) {

@@ -59,19 +59,34 @@ async function openPage(browser, root, { colorScheme = 'dark', colors = '', widt
     return route.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(file) });
   });
 
-  // Same interface as the manager: the name of a global callback, called with the exit code.
+  // Same interface as the manager: the name of a global object, which receives the output by lines.
   await page.exposeFunction('runInFakeAndroid', (command, callback) => {
     const env = { PATH: path.join(root, 'bin') };
     const args = ['sh', '-c', command.replace('/data/adb', `${root}/data/adb`)];
 
     execFile('/usr/bin/busybox', args, { ...user, env, cwd: '/' }, (error, stdout, stderr) => {
       const text = stdout.replaceAll(root, '').replaceAll(os.release(), '6.1.157-android14-BakaSU');
-      const result = [error ? error.code : 0, text, stderr].map((value) => JSON.stringify(value));
-      page.evaluate(`${callback}(${result.join(', ')})`);
+      const lines = (output) => output.split('\n').slice(0, output.endsWith('\n') ? -1 : undefined);
+      const calls = [
+        ...lines(text).map((line) => `stdout.emit('data', ${JSON.stringify(line)})`),
+        ...lines(stderr).map((line) => `stderr.emit('data', ${JSON.stringify(line)})`),
+        ...(error ? ["emit('error', new Error())"] : []),
+        `emit('exit', ${error ? error.code : 0})`,
+      ];
+      page.evaluate(calls.map((call) => `${callback}.${call};`).join('\n'));
     });
   });
   await page.addInitScript(() => {
-    window.ksu = { exec: (command, options, callback) => window.runInFakeAndroid(command, callback) };
+    window.ksu = {
+      spawn(command, args, options, callback) {
+        const animating = document
+          .getAnimations()
+          .some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition'));
+        if (animating) throw new Error('A command ran during a transition, which would stutter');
+
+        window.runInFakeAndroid([command, ...JSON.parse(args)].join(' '), callback);
+      },
+    };
   });
 
   await page.goto(`${ORIGIN}/index.html`);

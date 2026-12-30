@@ -228,9 +228,9 @@ cli() {
 }
 
 run_sh "$MODULE/post-fs-data.sh"
-cli set display.enabled 1
+cli set display.enabled 1 > /dev/null
 check "cli: lists what needs a reboot" 'cli status | grep -qx changed=display.enabled'
-cli set display.enabled 0
+cli set display.enabled 0 > /dev/null
 check "cli: a change that was undone does not" '! cli status | grep -q ^changed='
 check "cli: refuses unknown settings and values" '! cli set ../x 1 2> /dev/null && ! cli set sms.enabled 2 2> /dev/null'
 check "cli: refuses unknown logs" '! cli log ../config/sms.enabled 2> /dev/null'

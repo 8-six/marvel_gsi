@@ -6,7 +6,7 @@ KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mob
 |:---:|:---:|:---:|:---:|
 | XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** With v1.2, all of them start on the phone. SMS, calls and the cameras still have to be checked in daily use.
+The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** All of them start on the phone. SMS between two SIMs and the preview of the three cameras were checked with v1.2. Calls, photos and videos still have to be checked in daily use.
 
 See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 

@@ -13,7 +13,7 @@ For `marvel_g` with firmware A171SWEH.36-31-2, slot `_a` and an unlocked bootloa
 | `6.1.157-android14-2025-12-BakaSU-AnyKernel3.zip` | [Wild r23](https://github.com/WildKernels/GKI_KernelSU_SUSFS/releases/tag/r23) | `4ab61a1ff3f3a72d222691719162391576da97397bce63c10fbf0e0772f48b53` |
 | `BakaSU_v4.2.0-rc3_35262-universal-release.apk` | [Wild r23](https://github.com/WildKernels/GKI_KernelSU_SUSFS/releases/tag/r23) | `38c06e79fe2e0f55fd9bfa167b0e8c1579df1775f50c3822bf30a9ee58499f45` |
 | `Magisk-v31.1.apk`, only to build the boot image on the PC | [Magisk](https://github.com/topjohnwu/Magisk/releases/tag/v31.1) | `89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7` |
-| `marvel-gsi-fix-v1.2.zip` | [Releases](https://github.com/8-six/marvel_gsi/releases) | In the `SHA256SUMS` of the release |
+| `marvel-gsi-fix-v1.3.zip` | [Releases](https://github.com/8-six/marvel_gsi/releases) | In the `SHA256SUMS` of the release |
 | `ims-caf-u-resigned.apk`, downloaded by the phone in step 5 | [treble.phh.me](https://treble.phh.me/ims-caf-u-resigned.apk) | `09a72f205255a5d86b596373a4c85797decad9067beaaf7cee8df1a03d952fe8` |
 
 The BakaSU app and kernel must come from the same release: app 1.0.0 does not load modules with this kernel.
@@ -71,8 +71,8 @@ The line must show `f2fs` or `ext4`. If it shows `tmpfs`, format again in the re
 4. Install the zip and reboot twice.
 
 ```bash
-adb push marvel-gsi-fix-v1.2.zip /data/local/tmp/
-adb shell "su -c '/data/adb/ksud module install /data/local/tmp/marvel-gsi-fix-v1.2.zip'"
+adb push marvel-gsi-fix-v1.3.zip /data/local/tmp/
+adb shell "su -c '/data/adb/ksud module install /data/local/tmp/marvel-gsi-fix-v1.3.zip'"
 ```
 
 The Action button of the module shows the status of each fix.
