@@ -227,7 +227,7 @@ async function main() {
     await dialog.getByRole('button', { name: 'Reset' }).click();
     await page.getByText('Fixes reset').waitFor();
     assert.deepEqual(fs.readdirSync(path.join(root, 'data/adb/marvel_gsi_fix/config')), []);
-    await reboot.waitFor(); // display was on, and is off by default
+    await reboot.waitFor({ state: 'hidden' });
     await shoot(page, 'fixes-reset');
 
     await tap(/Source code/);
@@ -235,8 +235,6 @@ async function main() {
     assert.match(read('calls'), /am start .*github\.com\/8-six\/marvel_gsi/);
 
     await tap('Back');
-    await toggle('Display');
-    await reboot.waitFor({ state: 'hidden' });
     await toggle('Camera');
     await reboot.click();
     await dialog.getByRole('button', { name: 'Reboot' }).click();

@@ -55,7 +55,7 @@ log_stream() {
 
 config_default() {
   case "$1" in
-    display.enabled | volte.enabled | *.keep_mounts | *.force) echo 0 ;;
+    volte.enabled | *.keep_mounts | *.force) echo 0 ;;
     *) echo 1 ;;
   esac
 }

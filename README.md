@@ -6,7 +6,7 @@ KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mob
 |:---:|:---:|:---:|:---:|
 | XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** v1.0 left the screen black because of the display fix, so v1.1 changes that fix and turns it off by default. The other fixes start on the phone with v1.1.
+The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** With v1.1, all of them start on the phone. SMS, calls and the cameras still have to be checked in daily use.
 
 See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 
@@ -17,7 +17,7 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `fingerprint` | Enrollment fails | Fingerprint unlock works |
 | `sms` | SMS does not arrive | SMS arrives, even with the screen off |
 | `tap-wake` | Double tap does nothing | Wakes the screen, and turns it off on the lock screen |
-| `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. Off by default |
+| `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. |
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
 | `network` | 4G and 5G may be blocked | Allows both, once per SIM slot |
 | `volte` | VoLTE turned on by hand | Forces VoLTE. **Not tested**, off by default |
@@ -30,7 +30,7 @@ To go from the stock ROM to RestlessOS, follow the [install guide](docs/INSTALL.
 
 1. Download the zip from [Releases](https://github.com/8-six/marvel_gsi/releases).
 2. Install it in the KernelSU manager. It removes the five old modules, and keeps off what you had turned off.
-3. Reboot twice. On the first boot, Android is still rebuilding its index of display overlays.
+3. Reboot twice. Some fixes only apply on the second boot.
 
 The module opens a settings screen in the manager, with the status, options and log of each fix. The Action button prints a report.
 
@@ -44,7 +44,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `display` and `volte` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `volte` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Keeps the fix if the fingerprint service restarts, but apps can see the mounts |

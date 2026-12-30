@@ -56,10 +56,9 @@ On the first boots of v1.0, the system started but no app could open, not even S
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Keep the idmap | The overlay has the same package name as the file it covers, so no package disappears | medium |
-| Coming from the old name | The first boot goes without the mount, so Android forgets the old package | medium |
+| Keep the idmap | The overlay has the same package name as the file it covers, so no package disappears. Checked on the phone on 2026-12-30, in the same change of file that failed before | high |
+| Coming from the old name | The first boot goes without the mount, so Android forgets the old package. Not tested on the phone | medium |
 | Start the background part of each fix | `has_legacy_module` overwrote the `dir` variable of `service.sh`. Checked on the phone: fingerprint, SMS and double tap start | high |
-| Display off by default | Until the first two items are tested on the phone | high |
 
 ### v1.2
 

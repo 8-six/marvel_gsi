@@ -82,4 +82,4 @@ list_conflicts | while IFS= read -r line; do
   ui_print "! $line"
 done
 
-ui_print "- Reboot twice: the display fix needs a second boot"
+ui_print "- Reboot twice: some fixes only apply on the second boot"
