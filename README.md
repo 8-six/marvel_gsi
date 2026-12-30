@@ -1,4 +1,4 @@
-# marvel_gsi
+# marvel_gsi_fix
 
 KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mobile network when running a GSI on the Motorola Edge 70 Fusion (`marvel`).
 
@@ -6,7 +6,7 @@ KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mob
 |:---:|:---:|:---:|:---:|
 | XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** All of them start on the phone. SMS between two SIMs and the preview of the three cameras were checked with v1.2. Calls, photos and videos still have to be checked in daily use.
+The original fixes were tested on a single phone, with this combination. The module is in daily use on this phone. The [compatibility table](#compatibility) shows what was not tested.
 
 See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 
@@ -23,8 +23,9 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `volte` | VoLTE is not offered | Calls over 4G. Needs the [IMS service](docs/INSTALL.md#5-configure) |
 | `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
+| `refresh-rate` | One rate all the time | 144 Hz while you touch the screen, 60 Hz after 3 s without touch. Off by default |
 
-`charge-limit` and `dc-dimming` start and stop at once. The others need a reboot.
+`charge-limit`, `dc-dimming` and `refresh-rate` start and stop at once. The others need a reboot.
 
 To unlock with your fingerprint while the screen is off, keep both `fingerprint` and `tap-wake` on.
 
@@ -32,11 +33,13 @@ To unlock with your fingerprint while the screen is off, keep both `fingerprint`
 
 To go from the stock ROM to RestlessOS, follow the [install guide](docs/INSTALL.md). If the GSI is already on the phone:
 
-1. Download the zip from [Releases](https://github.com/8-six/marvel_gsi/releases).
+1. Download the zip from [Releases](https://github.com/8-six/marvel_gsi_fix/releases).
 2. Install it in the KernelSU manager. It removes the five old modules, and keeps off what you had turned off.
 3. Reboot twice. Some fixes only apply on the second boot.
 
 The module opens a settings screen in the manager, with the status, options and log of each fix. The Action button prints a report.
+
+To update, tap `Settings > Check for updates` in this screen, and then reboot.
 
 ## If a boot fails
 
@@ -49,7 +52,7 @@ The module checks if the screen works after each boot. If it stays black for abo
 
 ## Configure
 
-Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the two that start and stop at once.
+Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the three that start and stop at once.
 
 ```bash
 su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
@@ -57,7 +60,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `charge-limit` and `dc-dimming` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `charge-limit`, `dc-dimming` and `refresh-rate` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |
@@ -103,6 +106,7 @@ The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the
 | `tap-wake` | With the proximity sensor covered, as in a pocket, the phone ignores the gestures by itself. Turns the screen off only on the lock screen, in an area without notifications and above the fingerprint icon |
 | `display` | Fixed sizes, for the 1272×2772 panel. |
 | `camera` | Needs the driver of this firmware |
+| `refresh-rate` | Replaces the refresh rate of Android and of the TrebleDroid app while it is on. Movement without a touch, as in a video, runs at 60 Hz |
 
 `fingerprint`, `display` and `camera` turn themselves off after two boots that do not finish. Updating the module turns them on again.
 

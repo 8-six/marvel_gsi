@@ -251,7 +251,20 @@ async function main() {
 
     await tap(/Source code/);
     await page.waitForTimeout(300);
-    assert.match(read('calls'), /am start .*github\.com\/8-six\/marvel_gsi/);
+    assert.match(read('calls'), /am start .*github\.com\/8-six\/marvel_gsi_fix/);
+
+    await tap(/^Check for updates/);
+    await dialog.getByRole('heading', { name: 'Install v9.1?' }).waitFor();
+    await shoot(page, 'update-dialog');
+    await page.goBack();
+    await dialogClosed();
+    assert.doesNotMatch(read('calls'), /ksud module install/, 'the back gesture must cancel the update');
+    await tap(/^Check for updates/);
+    await dialog.getByRole('button', { name: 'Install' }).click();
+    await page.getByText('Installed. Reboot to start it').waitFor();
+    await reboot.waitFor();
+    assert.match(read('calls'), /ksud module install/);
+    await shoot(page, 'update-installed');
 
     await tap('Back');
     await toggle('Camera');

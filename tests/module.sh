@@ -55,7 +55,8 @@ check "install: keeps an old module turned off" '[ "$(cat $CONFIG/sms.enabled)" 
 check "install: does not call setprop" '! grep -q setprop $CALLS'
 
 run_sh "$MODULE/post-fs-data.sh"
-check "options of the stock ROM start turned off" 'grep -qx off $STATE/charge-limit.status && grep -qx off $STATE/dc-dimming.status'
+check "options of the stock ROM start turned off" 'grep -qx off $STATE/charge-limit.status && grep -qx off $STATE/dc-dimming.status &&
+  grep -qx off $STATE/refresh-rate.status'
 
 echo auto > "$CONFIG/fingerprint.enabled"
 echo 1 > "$CONFIG/volte.enabled"
@@ -341,20 +342,56 @@ busybox sleep 1.2
 : > "$CALLS"
 busybox sleep 1
 check "dc-dimming: stops at once" '[ ! -s $CALLS ] && grep -qx status.dc-dimming=off $ROOT/status'
+
+fake_program refresh-rate/touchrate "echo \"touchrate \$*\" >> $CALLS
+mkdir -p $ROOT/proc/\$\$
+echo touchrate > $ROOT/proc/\$\$/comm
+exec busybox sleep 30"
+: > "$CALLS"
+cli set refresh-rate.enabled 1 > "$ROOT/status"
+busybox sleep 0.5
+HELPER=$(cat "$STATE/refresh-rate.pid")
+check "refresh-rate: starts at once, with the modes of the panel" '
+  grep -qx "touchrate 0 1 3000" $CALLS && grep -qx status.refresh-rate=active $ROOT/status'
+cli set refresh-rate.enabled 1 > /dev/null
+busybox sleep 0.5
+check "refresh-rate: runs only one time" '[ $(grep -c ^touchrate $CALLS) = 1 ]'
+cli set refresh-rate.enabled 0 > "$ROOT/status"
+busybox sleep 0.5
+check "refresh-rate: stops at once and gives the rate back" '
+  ! kill -0 $HELPER 2> /dev/null && grep -qx status.refresh-rate=off $ROOT/status &&
+  [ "$(grep SurfaceFlinger $CALLS | tail -n 1)" = "service call SurfaceFlinger 1035 i32 -1" ] &&
+  [ $(grep -c ^touchrate $CALLS) = 1 ]'
 fake_command resetprop "echo \"resetprop \$*\" >> $CALLS"
+
+CODE=$(sed -n 's/^versionCode=//p' "$MODULE/module.prop")
+NEW=$((CODE + 1))
+
+fake_command curl "exit 6"
+check "update: tells that GitHub does not answer" 'cli check-update 2>&1 | grep -qx "could not reach GitHub"'
+fake_release v9.0 "$CODE" "id=marvel_gsi_fix"
+check "update: finds nothing in the same version" '[ -z "$(cli check-update)" ] && ! cli update 2> /dev/null'
+fake_release v9.1 "$NEW" "id=other_module versionCode=$NEW"
+check "update: finds a new version" '[ "$(cli check-update)" = update=v9.1 ]'
+check "update: refuses the file of another module" '! cli update 2> /dev/null && ! grep -q "^ksud module install" $CALLS'
+fake_release v9.1 "$NEW" "$(printf 'id=marvel_gsi_fix\nversionCode=%s' "$CODE")"
+check "update: refuses the file of another version" '! cli update 2> /dev/null && ! grep -q "^ksud module install" $CALLS'
+fake_release v9.1 "$NEW" "$(printf 'id=marvel_gsi_fix\nversionCode=%s' "$NEW")"
+check "update: installs, asks for a reboot and removes the file" '
+  cli update | grep -qx updated=1 && grep -q "^ksud module install" $CALLS && [ ! -e $DATA/update.zip ]'
 
 run_sh "$MODULE/action.sh" > "$ROOT/report" 2>&1
 check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:" $ROOT/report'
 
 unlink "$ROOT/system/bin/qcom-atel-ready"
 unlink "$DRIVER_COPY"
-for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming; do
+for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate; do
   echo 1 > "$CONFIG/$feature.enabled"
 done
 : > "$CALLS"
 
 run_sh "$MODULE/post-fs-data.sh"
-for feature in display camera sms tap-wake network volte charge-limit dc-dimming; do
+for feature in display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate; do
   run_service "$feature"
 done
 

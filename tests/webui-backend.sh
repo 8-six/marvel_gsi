@@ -99,5 +99,7 @@ echo "12-29 21:04:56 I/network: SIM 1: 4G and 5G allowed" > "$LOGS/network.log"
 echo "12-28 08:02:10 I/sms: starting" > "$LOGS/sms.log.old"
 echo "12-28 08:01:57 I/display: overlay mounted" > "$LOGS/display.log.old"
 
+fake_release v9.1 999 "$(printf 'id=marvel_gsi_fix\nversionCode=999')"
+
 echo "$ROOT"
 cat > /dev/null

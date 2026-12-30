@@ -49,7 +49,7 @@ export async function run(...args) {
 }
 
 /** Reads key=value lines. A key can repeat, so every value is a list. */
-function parse(text) {
+export function parse(text) {
   const values = {};
 
   for (const line of text.split('\n')) {
@@ -72,6 +72,7 @@ function parseStatus(text) {
   return {
     version: values.get('version'),
     firstBoot: values.get('first_boot') === '1',
+    updated: values.get('updated') === '1',
     changed: values.all('changed'),
     config: (key) => values.get(`config.${key}`),
 
@@ -86,6 +87,12 @@ export const readStatus = async () => parseStatus(await run('status'));
 
 /** Returns the new status. */
 export const changeSetting = async (key, value) => parseStatus(await run('set', key, value ? '1' : '0'));
+
+/** Returns the version of the update, or '' without an update. */
+export const checkUpdate = async () => parse(await run('check-update')).get('update');
+
+/** Returns the new status. */
+export const installUpdate = async () => parseStatus(await run('update'));
 
 const answers = new Map();
 
@@ -118,5 +125,3 @@ export async function preload() {
 }
 
 export const forgetLogs = () => answers.clear();
-
-export const parseDevice = parse;

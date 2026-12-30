@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.8 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.9 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -25,6 +25,7 @@ Plan of the module that joins the five old ones. **v1.8 is on `develop`.** v1.0 
 | v1.6 | No taps in the pocket | Checked on the phone, with the sensor covered |
 | v1.7 | 4G, 5G and VoLTE with 2G turned off | Checked on the phone |
 | v1.8 | Defaults for this phone: VoLTE on | Checked on the phone |
+| v1.9 | High refresh rate only on touch, and updates in the settings screen | Checked on the phone |
 | Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0
@@ -109,7 +110,7 @@ The ROM already has these, so the module does not repeat them:
 
 | Item | Where |
 |:---|:---|
-| Refresh rate | TrebleDroid settings, forced FPS. It wins over `peak_refresh_rate` and `min_refresh_rate`, which are ignored while it is on |
+| Fixed refresh rate | TrebleDroid settings, forced FPS. It wins over `peak_refresh_rate` and `min_refresh_rate`, which are ignored while it is on |
 | Colors | Android display settings |
 
 ### v1.6
@@ -128,6 +129,24 @@ Found on 2026-12-30: both SIMs were on 3G, even with 4G and 5G allowed.
 | VoLTE | IMS registered on both SIMs right after that, with voice available and `volte` on, also after a reboot. A call between the SIMs connected in about 20 s and stayed on 4G. The other SIM did not ring, as only one of them can be in use at a time. Not tested: audio and incoming calls | medium |
 | SMS on 4G | Between the two SIMs, with the screen off: arrives in about 15 to 20 s, against 10 s on 3G. Sending over IMS is refused, so Android sends again over the normal path | high |
 | Camera files | 12 MP photo and 4K video on the main camera, 8 MP photo and 1080p video on the front one, in the camera app of the ROM | high |
+
+### v1.9
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| 144 Hz on touch | `touchrate` reads only `BTN_TOUCH` from the touch panel. It changes the mode with code 1035 of SurfaceFlinger, the code of the forced FPS in the TrebleDroid app. The panel was at 144 Hz in the first reading, less than 0.1 s after the touch. The owner tested it with the finger and saw no problem | high |
+| Not the Android limits | With 60 to 144 Hz permitted, SurfaceFlinger used 60 or 90 Hz, also during a scroll | high |
+| Release | After code 1035 releases the mode, the panel keeps the last rate until Android changes its limits. Thus `off.sh` forces 144 Hz first, and then sets the value of the TrebleDroid app again | high |
+| Update | `cli.sh update` gets the latest release from GitHub over HTTPS. It checks the `id` and the `versionCode` in the zip, and gives it to `ksud module install` | medium |
+
+Power on 2026-12-30, on the home screen without touch, at brightness 40 and without a cable, two times each:
+
+| Mode | Power |
+|:---|:---:|
+| Forced 144 Hz | 1.03 and 1.06 W |
+| Released, 60 Hz | 0.59 and 0.53 W |
+
+The power with `refresh-rate` on was not measured. When idle, it uses the same 60 Hz.
 
 ### Later
 

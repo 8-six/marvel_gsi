@@ -2,7 +2,18 @@ import { appearance, changeAppearance, colorOf, readWallpaperColors } from './ap
 import { FIXES } from './fixes.js';
 import { icon } from './icons.js';
 import { logView } from './log.js';
-import { changeSetting, forgetLogs, isAvailable, load, parseDevice, preload, readStatus, run } from './module.js';
+import {
+  changeSetting,
+  checkUpdate,
+  forgetLogs,
+  installUpdate,
+  isAvailable,
+  load,
+  parse,
+  preload,
+  readStatus,
+  run,
+} from './module.js';
 import { PALETTES } from './palettes.js';
 import { confirm, fade, goBack, openTab, push, quiet, start } from './router.js';
 import {
@@ -41,6 +52,7 @@ let status;
 let device;
 let logOptions = { old: false, problemsOnly: false };
 let statusListeners = [];
+let update = { busy: false, text: '' };
 
 /** Runs an action and shows its error, if any. */
 async function attempt(action) {
@@ -66,7 +78,7 @@ function setStatus(value) {
 }
 
 function drawReboot() {
-  $('reboot').hidden = status.changed.length === 0 && !status.firstBoot;
+  $('reboot').hidden = status.changed.length === 0 && !status.firstBoot && !status.updated;
 }
 
 function draw(route) {
@@ -298,7 +310,7 @@ function drawDevice() {
 
   attempt(() =>
     load(['device'], (text) => {
-      device = parseDevice(text);
+      device = parse(text);
       content.replaceChildren(deviceFacts());
     }),
   );
@@ -406,8 +418,66 @@ function drawSettings() {
 
     subheader('About'),
     actionItem('releases', 'Version', status.version, () => attempt(() => run('open', 'releases'))),
-    actionItem('code', 'Source code', 'github.com/8-six/marvel_gsi', () => attempt(() => run('open', 'source'))),
+    updateItem(),
+    actionItem('code', 'Source code', 'github.com/8-six/marvel_gsi_fix', () => attempt(() => run('open', 'source'))),
   );
+}
+
+/** The update continues if another screen opens, so its text is not kept in the item. */
+function setUpdate(busy, text = '') {
+  update = { busy, text };
+  statusListeners.forEach((listener) => listener());
+}
+
+async function duringUpdate(text, action) {
+  setUpdate(true, text);
+
+  try {
+    setUpdate(false, await action());
+  } catch (error) {
+    setUpdate(false);
+    snackbar(error.message);
+  }
+}
+
+function updateItem() {
+  const detail = el('span', { className: 'item-detail' });
+
+  const install = () =>
+    duringUpdate('Downloading and installing', async () => {
+      setStatus(await installUpdate());
+    });
+
+  const check = () =>
+    duringUpdate('Checking', async () => {
+      const version = await checkUpdate();
+      if (!version) return 'Up to date';
+
+      if (button.isConnected) {
+        confirm({
+          name: 'download',
+          title: `Install ${version}?`,
+          text: 'Downloads it from GitHub. The new version starts after a reboot.',
+          action: 'Install',
+          onconfirm: install,
+        });
+      }
+      return `${version} is available`;
+    });
+
+  const button = el(
+    'button',
+    { className: 'item', onclick: check },
+    icon('download'),
+    el('span', { className: 'item-text' }, el('span', { className: 'item-title' }, 'Check for updates'), detail),
+  );
+
+  onStatus(() => {
+    button.disabled = update.busy || status.updated;
+    detail.textContent = status.updated ? 'Installed. Reboot to start it' : update.text;
+  });
+
+  return button;
 }
 
 function drawReport() {
@@ -452,7 +522,7 @@ function askReset() {
   confirm({
     name: 'settings_backup_restore',
     title: 'Reset fixes?',
-    text: 'Turns on every fix, except the charge limit and DC dimming, and resets their options.',
+    text: 'Sets all fixes and options to their defaults.',
     action: 'Reset',
     onconfirm: () =>
       attempt(async () => {

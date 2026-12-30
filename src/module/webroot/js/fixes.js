@@ -88,4 +88,11 @@ export const FIXES = [
     about: 'Less flicker at low brightness',
     options: [],
   },
+  {
+    id: 'refresh-rate',
+    name: 'Refresh rate on touch',
+    icon: 'speed',
+    about: '144 Hz while you touch, 60 Hz when idle',
+    options: [],
+  },
 ];

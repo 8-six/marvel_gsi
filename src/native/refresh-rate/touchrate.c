@@ -130,6 +130,7 @@ int main(int argc, char **argv) {
   bool is_touched = false;
 
   for (;;) {
+    int mode = -1;
     int ready = poll(&panel, 1, is_high && !is_touched ? hold_ms : -1);
     if (ready < 0 && errno != EINTR)
       return 5;
@@ -141,10 +142,17 @@ int main(int argc, char **argv) {
       if (event.type == EV_KEY && event.code == BTN_TOUCH)
         is_touched = event.value;
       if (is_touched && !is_high)
-        is_high = set_mode(surface_flinger, high);
+        mode = high;
     }
 
     if (ready == 0)
-      is_high = !set_mode(surface_flinger, low);
+      mode = low;
+    if (mode < 0)
+      continue;
+
+    // SurfaceFlinger can restart. The caller then starts this program again.
+    if (!set_mode(surface_flinger, mode))
+      return 4;
+    is_high = mode == high;
   }
 }

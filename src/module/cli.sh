@@ -2,7 +2,8 @@
 MODDIR=${0%/*}
 . "$MODDIR/lib/common.sh"
 
-REPO=https://github.com/8-six/marvel_gsi
+REPO=https://github.com/8-six/marvel_gsi_fix
+LATEST=$REPO/releases/latest/download
 
 die() {
   echo "$*" >&2
@@ -46,6 +47,8 @@ print_status() {
   done
 
   [ -d "$STATE_DIR/booted" ] || echo "first_boot=1"
+  [ -e "$MODDIR/update" ] && echo "updated=1"
+  return 0
 }
 
 set_option() {
@@ -132,6 +135,43 @@ restore_defaults() {
   done
 }
 
+fetch() {
+  curl -fsSL --proto =https --proto-redir =https --connect-timeout 10 "$@"
+}
+
+# Sets $new_version and $new_code from the latest release, and $code from the installed module.
+read_latest() {
+  json=$(fetch --max-time 20 "$LATEST/update.json" 2> /dev/null) || die "could not reach GitHub"
+
+  new_version=$(echo "$json" | sed -n 's/.*"version": "\(v[0-9.]*\)".*/\1/p')
+  new_code=$(echo "$json" | sed -n 's/.*"versionCode": \([0-9]*\).*/\1/p')
+  [ -n "$new_version" ] && [ -n "$new_code" ] || die "the answer from GitHub is not valid"
+
+  code=$(sed -n 's/^versionCode=//p' "$MODDIR/module.prop")
+}
+
+check_update() {
+  read_latest
+  [ "$new_code" -gt "$code" ] && echo "update=$new_version"
+  return 0
+}
+
+install_update() {
+  read_latest
+  [ "$new_code" -gt "$code" ] || die "already up to date"
+
+  zip=$DATA_DIR/update.zip
+  trap 'rm -f /data/adb/marvel_gsi_fix/update.zip' EXIT
+  fetch --max-time 120 -o "$zip" "$LATEST/marvel-gsi-fix-$new_version.zip" 2> /dev/null || die "the download failed"
+
+  prop=$(unzip -p "$zip" module.prop 2> /dev/null)
+  contains "$(echo $prop)" "id=$MODID" && contains "$(echo $prop)" "versionCode=$new_code" ||
+    die "the downloaded file is not valid"
+
+  output=$(/data/adb/ksud module install "$zip" 2>&1) || die "the installation failed: $(echo "$output" | tail -n 1)"
+  print_status
+}
+
 # Prints <role>.<light or dark>=#rrggbb for the Material You colors, with the names of Material 3.
 print_colors() {
   for role in primary on_primary primary_container on_primary_container secondary_container \
@@ -176,6 +216,8 @@ case "$1" in
   clear-logs) clear_logs ;;
   unlock-network) unlock_network ;;
   restore-defaults) restore_defaults ;;
+  check-update) check_update ;;
+  update) install_update ;;
   open) open_page "$2" ;;
   reboot) /system/bin/svc power reboot ;; # busybox has an unrelated svc
   *) die "unknown command: $1" ;;

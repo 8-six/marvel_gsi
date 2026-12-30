@@ -7,7 +7,7 @@ DIST    := dist
 VERSION      := $(shell sed -n 's/^version=//p' $(MODULE)/module.prop)
 VERSION_CODE := $(shell sed -n 's/^versionCode=//p' $(MODULE)/module.prop)
 ZIP          := marvel-gsi-fix-$(VERSION).zip
-RELEASES     := https://github.com/8-six/marvel_gsi/releases/latest/download
+RELEASES     := https://github.com/8-six/marvel_gsi_fix/releases/latest/download
 
 MODULE_FILES := $(shell find $(MODULE) -type f)
 SCRIPTS      := $(shell find src tests tools -name '*.sh')
@@ -22,10 +22,11 @@ CFLAGS   := -O2 $(WARNINGS)
 CXXFLAGS := -std=c++17 -O2 $(WARNINGS)
 LDFLAGS  := -s -Wl,-z,max-page-size=16384
 
-SHIM     := $(BUILD)/libgf_hal.so
-SMS      := $(BUILD)/atel_ready
-TAPWAKE  := $(BUILD)/tapwake
-BINARIES := $(SHIM) $(SMS) $(TAPWAKE)
+SHIM      := $(BUILD)/libgf_hal.so
+SMS       := $(BUILD)/atel_ready
+TAPWAKE   := $(BUILD)/tapwake
+TOUCHRATE := $(BUILD)/touchrate
+BINARIES  := $(SHIM) $(SMS) $(TAPWAKE) $(TOUCHRATE)
 
 .PHONY: all
 all: $(DIST)/$(ZIP) ## Build the zip (needs NDK=/path/to/android-ndk-r27c)
@@ -38,6 +39,7 @@ $(DIST)/$(ZIP): $(MODULE_FILES) $(BINARIES)
 	cp $(SHIM) $(STAGE)/features/fingerprint/
 	cp $(SMS) $(STAGE)/features/sms/
 	cp $(TAPWAKE) $(STAGE)/features/tap-wake/
+	cp $(TOUCHRATE) $(STAGE)/features/refresh-rate/
 	find $(STAGE) -type f -exec chmod 644 {} +
 	find $(STAGE) -exec touch -d '2026-01-01 00:00:00 UTC' {} +
 	rm -f $@
@@ -78,6 +80,10 @@ $(SMS): $(NATIVE)/sms/atel_ready.cpp
 $(TAPWAKE): $(NATIVE)/tap-wake/tapwake.c
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< -landroid -llog
+
+$(TOUCHRATE): $(NATIVE)/refresh-rate/touchrate.c
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< -lbinder_ndk -ldl
 
 # The overlay needs a file from the phone: adb pull /system/framework/framework-res.apk local/
 

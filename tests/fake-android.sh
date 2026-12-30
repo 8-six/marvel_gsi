@@ -43,6 +43,10 @@ esac"
 
   fake_command dumpsys "case \"\$1\" in
   window) echo \"  mCurrentFocus=\$(cat \"$ROOT/focus\")\" ;;
+  SurfaceFlinger)
+    echo '    {id=0, hwcId=0, resolution=1272x2772, vsyncRate=60.00 Hz}'
+    echo '    {id=1, hwcId=1, resolution=1272x2772, vsyncRate=144.00 Hz}'
+    ;;
   power) echo '  mWakefulness=Awake' ;;
   *) printf '  level: 76\n  temperature: 314\n' ;;
 esac"
@@ -65,6 +69,32 @@ esac"
   set_prop sys.boot_completed 1
   set_prop ro.boot.bootreason reboot
   set_prop gsm.sim.state LOADED,ABSENT
+}
+
+# Publishes a fake release that contains the module.prop in the text $3.
+fake_release() {
+  local folder
+  folder=$(mktemp -d "$ROOT/release.XXXXXX")
+  echo "$3" > "$folder/module.prop"
+  (cd "$folder" && zip -q "$ROOT/release.zip.new" module.prop)
+  mv "$ROOT/release.zip.new" "$ROOT/release.zip"
+
+  printf '{\n  "version": "%s",\n  "versionCode": %s\n}\n' "$1" "$2" > "$ROOT/release.json"
+  fake_command curl "echo \"curl \$*\" >> $CALLS
+while [ \$# -gt 1 ]; do
+  [ \"\$1\" = -o ] && out=\$2
+  shift
+done
+case \"\$1\" in
+  https://github.com/8-six/marvel_gsi_fix/releases/latest/download/update.json) cat $ROOT/release.json ;;
+  https://github.com/8-six/marvel_gsi_fix/releases/latest/download/marvel-gsi-fix-$1.zip) cp $ROOT/release.zip \$out ;;
+  *) exit 22 ;;
+esac"
+
+  # Like ksud, which leaves this mark until the next boot.
+  printf '#!/bin/sh\necho "ksud $*" >> %s\n[ "$2" = install ] && touch %s/update\nexit 0\n' \
+    "$CALLS" "$MODULE" > "$ROOT/data/adb/ksud"
+  chmod 755 "$ROOT/data/adb/ksud"
 }
 
 fake_android_remove() {

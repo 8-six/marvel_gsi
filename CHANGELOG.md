@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9
+
+- `refresh-rate`: new, off by default. The screen runs at 144 Hz while you touch it and at 60 Hz after 3 seconds without touch
+- Settings screen: `Settings > Check for updates` finds and installs a new version
+- The repository is now `8-six/marvel_gsi_fix`. The old links still work
+
 ## v1.8.1
 
 - `display`: the text of the fingerprint sheet has the same distance to the icon and to the lines from the app in all apps
