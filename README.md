@@ -49,7 +49,7 @@ The module checks if the screen works after each boot. If it stays black for abo
 
 ## Configure
 
-Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot.
+Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the two that start and stop at once.
 
 ```bash
 su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
@@ -98,13 +98,13 @@ The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the
 | Fix | Limit |
 |:---|:---|
 | All | Only work on GSIs based on TrebleDroid. They stay inactive on the stock ROM |
-| `fingerprint` | Needs the driver of this firmware. If the fingerprint service restarts, the fix only returns on the next boot |
+| `fingerprint` | Needs the driver of this firmware. If the fingerprint service restarts, it returns in about 10 s, up to 5 times in a row |
 | `sms` | Stays idle if the ROM already has the fix |
 | `tap-wake` | With the proximity sensor covered, as in a pocket, the phone ignores the gestures by itself. Turns the screen off only on the lock screen, in an area without notifications and above the fingerprint icon |
 | `display` | Fixed sizes, for the 1272×2772 panel. |
 | `camera` | Needs the driver of this firmware |
 
-`fingerprint` and `display` turn themselves off after two boots that do not finish. Updating the module turns them on again.
+`fingerprint`, `display` and `camera` turn themselves off after two boots that do not finish. Updating the module turns them on again.
 
 ## Build
 

@@ -114,7 +114,7 @@ The ROM already has these, so the module does not repeat them:
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Ignore taps in the pocket | Not needed. With the proximity sensor covered, the phone sends no gesture to `tapwake`, checked with the check of the module turned off. `mmi_stow` in the kernel probably does this. The module had its own check in v1.6, removed in v1.6.1 | high |
+| Ignore taps in the pocket | Not needed. With the proximity sensor covered, the phone sends no gesture to `tapwake`, checked with the check of the module turned off. The gesture is dropped before Android receives it. `mmi_stow` in the kernel probably does this, with the Motorola sensor and touch services. All of them are in `vendor` or `vendor_dlkm`, which a GSI does not replace, so other GSIs should behave the same. Only tested on RestlessOS. The module had its own check in v1.6, removed in v1.6.1 | high |
 
 ### Later
 
