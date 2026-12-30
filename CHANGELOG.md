@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8
+
+- `volte`: on by default. With 4G working since v1.7, it registers on both SIMs and calls connect
+
 ## v1.7
 
 - `network`: 4G and 5G work again after changing the "Allow 2G" switch, which left both SIMs on 3G. VoLTE needs this too. The switch itself is not changed

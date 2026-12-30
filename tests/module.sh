@@ -55,7 +55,7 @@ check "install: keeps an old module turned off" '[ "$(cat $CONFIG/sms.enabled)" 
 check "install: does not call setprop" '! grep -q setprop $CALLS'
 
 run_sh "$MODULE/post-fs-data.sh"
-check "volte starts turned off" 'grep -qx off $STATE/volte.status'
+check "options of the stock ROM start turned off" 'grep -qx off $STATE/charge-limit.status && grep -qx off $STATE/dc-dimming.status'
 
 echo auto > "$CONFIG/fingerprint.enabled"
 echo 1 > "$CONFIG/volte.enabled"

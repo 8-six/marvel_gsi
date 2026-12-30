@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# NOT TESTED. Sets the property that TrebleDroid uses to force VoLTE, in place of "Carrier settings
+# Sets the property that TrebleDroid uses to force VoLTE, in place of "Carrier settings
 # overrides". The TrebleDroid app may write it during the boot, so wait before checking.
 
 FEATURE=volte
@@ -19,7 +19,7 @@ fi
 
 if [ "$(getprop $PROP)" = 1 ]; then
   log_i "VoLTE forced"
-  set_status active "experimental"
+  set_status active
 else
   log_e "the property was refused"
   set_status error "the property was refused"

@@ -64,7 +64,7 @@ read_setting() {
   fi
 
   case "$2" in
-    volte.enabled | charge-limit.enabled | dc-dimming.enabled | *.keep_mounts | *.force) setting=0 ;;
+    charge-limit.enabled | dc-dimming.enabled | *.keep_mounts | *.force) setting=0 ;;
     *) setting=1 ;;
   esac
 }

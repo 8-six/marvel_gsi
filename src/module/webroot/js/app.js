@@ -452,7 +452,7 @@ function askReset() {
   confirm({
     name: 'settings_backup_restore',
     title: 'Reset fixes?',
-    text: 'Turns on every fix, except the ones that are off by default, and resets their options.',
+    text: 'Turns on every fix, except the charge limit and DC dimming, and resets their options.',
     action: 'Reset',
     onconfirm: () =>
       attempt(async () => {

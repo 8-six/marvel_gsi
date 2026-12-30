@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.7 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.8 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -24,6 +24,7 @@ Plan of the module that joins the five old ones. **v1.7 is on `develop`.** v1.0 
 | v1.5 | Charge limit and DC dimming | Checked on the phone, the limit with a real charger |
 | v1.6 | No taps in the pocket | Checked on the phone, with the sensor covered |
 | v1.7 | 4G, 5G and VoLTE with 2G turned off | Checked on the phone |
+| v1.8 | Defaults for this phone: VoLTE on | Checked on the phone |
 | Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0

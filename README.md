@@ -20,7 +20,7 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. |
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
 | `network` | 4G and 5G may be blocked, also by turning 2G off | Allows both, and keeps 2G as you left it |
-| `volte` | VoLTE turned on by hand | Forces VoLTE. Outgoing calls connect on 4G. Audio and incoming calls have not been tested. Off by default |
+| `volte` | VoLTE is not offered | Calls over 4G. Needs the [IMS service](docs/INSTALL.md#5-configure) |
 | `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
 
@@ -57,7 +57,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `volte`, `charge-limit` and `dc-dimming` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `charge-limit` and `dc-dimming` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |
@@ -74,7 +74,7 @@ Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the
 |:---:|:---|:---|
 | `[x]` | Fingerprint | With `fingerprint` |
 | `[x]` | SMS | With `sms` |
-| `[~]` | Calls | VoLTE must be [turned on by hand](docs/INSTALL.md#5-configure) |
+| `[~]` | Calls | VoLTE with `volte`. Outgoing calls connect; audio and incoming calls on 4G have not been tested |
 | `[~]` | 4G and 5G NSA | With `network` |
 | `[x]` | Wi-Fi and hotspot | 2.4 and 5 GHz |
 | `[x]` | Bluetooth | Tested in a call |
