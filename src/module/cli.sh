@@ -55,7 +55,7 @@ set_option() {
   contains "$(all_keys | tr '\n' ' ')" "$1" || die "unknown setting: $1"
   contains "0 1" "$2" || die "the value must be 0 or 1"
   config_set "$1" "$2"
-  contains "$LIVE_FEATURES" "${1%.enabled}" && apply_now "${1%.enabled}"
+  contains "$LIVE_FEATURES" "${1%%.*}" && apply_now "${1%%.*}" "$([ "${1#*.}" = enabled ] || echo restart)"
   print_status
 }
 
@@ -64,6 +64,7 @@ apply_now() {
   dir=$MODDIR/features/$1
 
   if is_on "$1.enabled"; then
+    [ "$2" = restart ] && sh "$dir/off.sh"
     state_unset "$1.status"
     setsid sh "$dir/service.sh" > /dev/null 2>&1 < /dev/null &
 
@@ -77,7 +78,10 @@ apply_now() {
   fi
 
   mkdir -p "$STATE_DIR/booted"
-  config_get "$1.enabled" > "$STATE_DIR/booted/$1.enabled"
+  for key in $(all_keys); do
+    [ "${key%%.*}" = "$1" ] && config_get "$key" > "$STATE_DIR/booted/$key"
+  done
+  return 0
 }
 
 print_log() {

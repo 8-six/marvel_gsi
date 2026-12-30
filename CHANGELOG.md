@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0
+
+- `gestures`: new, off by default. Uses the motion sensors of Motorola: chop for the flashlight, lift to wake, flip for Do Not Disturb, lift to silence a call and tap the back for a screenshot. Each one has its own option
+
 ## v1.9
 
 - `refresh-rate`: new, off by default. The screen runs at 144 Hz while you touch it and at 60 Hz after 3 seconds without touch

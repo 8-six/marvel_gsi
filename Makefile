@@ -26,7 +26,8 @@ SHIM      := $(BUILD)/libgf_hal.so
 SMS       := $(BUILD)/atel_ready
 TAPWAKE   := $(BUILD)/tapwake
 TOUCHRATE := $(BUILD)/touchrate
-BINARIES  := $(SHIM) $(SMS) $(TAPWAKE) $(TOUCHRATE)
+GESTURES  := $(BUILD)/motogestures
+BINARIES  := $(SHIM) $(SMS) $(TAPWAKE) $(TOUCHRATE) $(GESTURES)
 
 .PHONY: all
 all: $(DIST)/$(ZIP) ## Build the zip (needs NDK=/path/to/android-ndk-r27c)
@@ -40,6 +41,7 @@ $(DIST)/$(ZIP): $(MODULE_FILES) $(BINARIES)
 	cp $(SMS) $(STAGE)/features/sms/
 	cp $(TAPWAKE) $(STAGE)/features/tap-wake/
 	cp $(TOUCHRATE) $(STAGE)/features/refresh-rate/
+	cp $(GESTURES) $(STAGE)/features/gestures/
 	find $(STAGE) -type f -exec chmod 644 {} +
 	find $(STAGE) -exec touch -d '2026-01-01 00:00:00 UTC' {} +
 	rm -f $@
@@ -85,6 +87,10 @@ $(TOUCHRATE): $(NATIVE)/refresh-rate/touchrate.c
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< -lbinder_ndk -ldl
 
+$(GESTURES): $(NATIVE)/gestures/motogestures.c
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< -landroid
+
 # The overlay needs a file from the phone: adb pull /system/framework/framework-res.apk local/
 
 BUILD_TOOLS ?= $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*)))
@@ -103,10 +109,11 @@ define build_jar
 endef
 
 .PHONY: jars
-jars: ## Rebuild bar.jar and networks.jar (needs ANDROID_HOME)
+jars: ## Rebuild the Java helpers (needs ANDROID_HOME)
 	mkdir -p $(BUILD)/java
 	$(call build_jar,src/display/Bar.java,$(DISPLAY)/bar.jar)
 	$(call build_jar,src/network/AllowNetworks.java,$(MODULE)/features/network/networks.jar)
+	$(call build_jar,src/gestures/Torch.java,$(MODULE)/features/gestures/torch.jar)
 
 $(KEYSTORE):
 	mkdir -p local

@@ -385,6 +385,47 @@ cli set streaming.enabled 1 > "$ROOT/status" 2> /dev/null
 check "streaming: tells that the mount failed" 'grep -q "^status.streaming=error" $ROOT/status'
 cli set streaming.enabled 0 > /dev/null
 
+fake_program gestures/motogestures "echo \"motogestures \$*\" >> $CALLS
+mkdir -p $ROOT/proc/\$\$
+echo motogestures > $ROOT/proc/\$\$/comm
+exec busybox sleep 30"
+fake_command settings "echo 0"
+fake_command input "echo \"input \$*\" >> $CALLS"
+: > "$CALLS"
+cli set gestures.enabled 1 > "$ROOT/status"
+busybox sleep 0.5
+HELPER=$(cat "$STATE/gestures.pid")
+check "gestures: starts at once, with the back tap off" '
+  grep -q "^motogestures .*act.sh chop lift flip silence$" $CALLS && grep -qx status.gestures=active $ROOT/status'
+cli set gestures.chop 0 > "$ROOT/status"
+busybox sleep 0.5
+check "gestures: an option starts only one new listener, without a reboot" '
+  ! kill -0 $HELPER 2> /dev/null && [ $(grep -c ^motogestures $CALLS) = 2 ] &&
+  grep -q "act.sh lift flip silence$" $CALLS && ! grep -q "^changed=gestures" $ROOT/status'
+
+act() {
+  run_sh "$MODULE/features/gestures/act.sh" "$@"
+}
+: > "$CALLS"
+act flip 0
+check "gestures: a phone that faces up changes nothing" '[ ! -s $CALLS ]'
+act flip 1
+check "gestures: face down starts Do Not Disturb" 'grep -q "set_dnd priority" $CALLS'
+HELPER=$(cat "$STATE/gestures.pid")
+cli set gestures.enabled 0 > "$ROOT/status"
+busybox sleep 0.5
+check "gestures: stops at once and ends Do Not Disturb" '
+  ! kill -0 $HELPER 2> /dev/null && grep -q "set_dnd off" $CALLS && [ ! -e $STATE/gestures.dnd ] &&
+  grep -qx status.gestures=off $ROOT/status'
+fake_command settings "echo 1"
+: > "$CALLS"
+act flip 1
+act flip 0
+check "gestures: keeps the Do Not Disturb of the user" '[ ! -s $CALLS ]'
+act lift 1
+act silence 1
+check "gestures: do nothing if the screen is on or no call rings" '! grep -q ^input $CALLS'
+
 CODE=$(sed -n 's/^versionCode=//p' "$MODULE/module.prop")
 NEW=$((CODE + 1))
 
@@ -406,13 +447,13 @@ check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:
 
 unlink "$ROOT/system/bin/qcom-atel-ready"
 unlink "$DRIVER_COPY"
-for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming; do
+for feature in fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming gestures; do
   echo 1 > "$CONFIG/$feature.enabled"
 done
 : > "$CALLS"
 
 run_sh "$MODULE/post-fs-data.sh"
-for feature in display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming; do
+for feature in display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming gestures; do
   run_service "$feature"
 done
 

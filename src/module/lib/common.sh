@@ -7,11 +7,17 @@ CONFIG_DIR=$DATA_DIR/config
 STATE_DIR=$DATA_DIR/state
 LOG_DIR=$DATA_DIR/logs
 
-FEATURES="fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming"
+FEATURES="fingerprint display camera sms tap-wake network volte charge-limit dc-dimming refresh-rate streaming gestures"
 
 # These start and stop at once, without a reboot, and are off by default.
-LIVE_FEATURES="charge-limit dc-dimming refresh-rate streaming"
-OPTIONS="fingerprint.keep_mounts display.fingerprint_text sms.force tap-wake.finger_wake tap-wake.double_tap_sleep"
+LIVE_FEATURES="charge-limit dc-dimming refresh-rate streaming gestures"
+OPTIONS="
+  fingerprint.keep_mounts
+  display.fingerprint_text
+  sms.force
+  tap-wake.finger_wake tap-wake.double_tap_sleep
+  gestures.chop gestures.lift gestures.flip gestures.silence gestures.back-tap
+"
 
 LEGACY_MODULES="
   fingerprint:marvel_fps_fix
@@ -64,8 +70,8 @@ read_setting() {
   fi
 
   case "$2" in
-    charge-limit.enabled | dc-dimming.enabled | refresh-rate.enabled | streaming.enabled) setting=0 ;;
-    *.keep_mounts | *.force) setting=0 ;;
+    charge-limit.enabled | dc-dimming.enabled | refresh-rate.enabled | streaming.enabled | gestures.enabled) setting=0 ;;
+    *.keep_mounts | *.force | gestures.back-tap) setting=0 ;;
     *) setting=1 ;;
   esac
 }

@@ -321,3 +321,12 @@ adb shell "su -c 'ls /sys/class/touchscreen/primary/ /sys/class/power_supply/*/ 
 - TrebleDroid: [app options](https://github.com/TrebleDroid/treble_app/blob/master/app/src/main/java/me/phh/treble/app/Misc.kt), [`rw-system.sh`](https://github.com/TrebleDroid/device_phh_treble/blob/android-17.0/rw-system.sh)
 - [KernelSU modules](https://kernelsu.org/guide/module.html)
 - [RestlessOS](https://github.com/cawilliamson/treble_restlessos)
+
+## Motorola gestures
+
+Measured on 2026-12-30. The `gestures` fix is a prototype and is off by default.
+
+- An overlay cannot connect these sensors to SystemUI. Doze only accepts one-shot sensors, and `chopchop`, `ltv`, `lts` and `tap` are of the special-trigger type.
+- The twist for the camera is the exception. Android already uses this sensor, and `camera_gesture_disabled` controls it.
+- The five sensors accept a listener. The flashlight, the wake and Do Not Disturb work when a command starts them.
+- Not tested: the movements, the ringtone of a real call, the screenshot and the battery use.

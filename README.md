@@ -25,8 +25,9 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
 | `refresh-rate` | One rate all the time | 144 Hz while you touch the screen, 60 Hz after 3 s without touch. Off by default |
 | `streaming` | Protected video does not start | It plays in SD. Off by default |
+| `gestures` | The Motorola gestures do nothing | Flashlight, wake, Do Not Disturb, silence and screenshot. Off by default |
 
-`charge-limit`, `dc-dimming`, `refresh-rate` and `streaming` start and stop at once. The others need a reboot.
+`charge-limit`, `dc-dimming`, `refresh-rate`, `streaming` and `gestures` start and stop at once. The others need a reboot.
 
 To unlock with your fingerprint while the screen is off, keep both `fingerprint` and `tap-wake` on.
 
@@ -53,7 +54,7 @@ The module checks if the screen works after each boot. If it stays black for abo
 
 ## Configure
 
-Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the four that start and stop at once.
+Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot, except the five that start and stop at once.
 
 ```bash
 su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
@@ -61,11 +62,12 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `charge-limit`, `dc-dimming`, `refresh-rate` and `streaming` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `charge-limit`, `dc-dimming`, `refresh-rate`, `streaming` and `gestures` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |
 | `display.fingerprint_text` | `1` | Shows the fingerprint text above the icon, so the navigation buttons do not cover it |
+| `gestures.<gesture>` | `1`, except `back-tap` | Uses `chop`, `lift`, `flip`, `silence` or `back-tap` |
 | `sms.force` | `0` | Runs even if the ROM already has the fix |
 
 Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the previous boot.

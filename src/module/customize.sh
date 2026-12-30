@@ -76,6 +76,7 @@ set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/features/sms/atel_ready" 0 0 0755
 set_perm "$MODPATH/features/tap-wake/tapwake" 0 0 0755
 set_perm "$MODPATH/features/refresh-rate/touchrate" 0 0 0755
+set_perm "$MODPATH/features/gestures/motogestures" 0 0 0755
 
 if [ "$(sha256_of "$HAL")" != "$HAL_SHA256" ]; then
   ui_print "! Fingerprint driver from another firmware: that fix will stay inactive"
