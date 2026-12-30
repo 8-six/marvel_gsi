@@ -236,6 +236,7 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 - That space was only 68 px high, and the text looked attached to the title and to the icon. In v1.8.1, the text goes from 2286 to 2330: 16 dp under the last line of the app and 24 dp over the icon.
 - The space over the text changed with the app. Without a description, as in 1Password, SystemUI shows an empty view of 68 px (`customized_view_container`). Its height has no resource to change.
 - The common space (`biometric_prompt_top_scroll_view_bottom_padding`) is thus 89 px. The styles of the description, of the list and of the "More options" content add the 68 px that the empty view gives to the others.
+- Measured on the phone on 2026-12-30: 45 px over the text and 68 px under it with only a title, with a subtitle, with a short or long description and with a list. The "More options" content was not tested, because Android permits it only to system apps.
 - SystemUI writes this text in the language of the system. The app writes the other lines.
 - A separate APK for Vector is no longer needed.
 
