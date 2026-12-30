@@ -124,7 +124,7 @@ Found on 2026-12-30: both SIMs were on 3G, even with 4G and 5G allowed.
 | Item | How | Confidence |
 |:---|:---|:---:|
 | Filter of the "Allow 2G" switch | Android keeps one filter of network types per reason, and only uses what all of them allow. This one starts from the default network of the ROM, 3G, so changing the switch leaves only 3G. `AllowNetworks` adds the types that are not 2G through `ITelephony`, because `cmd phone` only changes the filter of the user. Both SIMs went to 4G in about 10 s | high |
-| VoLTE | IMS registered on both SIMs right after that, with voice available and `volte` on. A call has not been tested | medium |
+| VoLTE | IMS registered on both SIMs right after that, with voice available and `volte` on, also after a reboot. A call between the SIMs connected in about 20 s and stayed on 4G. The other SIM did not ring, as only one of them can be in use at a time. Not tested: audio and incoming calls | medium |
 | SMS on 4G | Between the two SIMs, with the screen off: arrives in about 15 to 20 s, against 10 s on 3G. Sending over IMS is refused, so Android sends again over the normal path | high |
 | Camera files | 12 MP photo and 4K video on the main camera, 8 MP photo and 1080p video on the front one, in the camera app of the ROM | high |
 

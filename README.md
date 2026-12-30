@@ -20,7 +20,7 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. |
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
 | `network` | 4G and 5G may be blocked, also by turning 2G off | Allows both, and keeps 2G as you left it |
-| `volte` | VoLTE turned on by hand | Forces VoLTE. It registers on 4G, but a call has not been tested. Off by default |
+| `volte` | VoLTE turned on by hand | Forces VoLTE. Outgoing calls connect on 4G. Audio and incoming calls have not been tested. Off by default |
 | `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
 
