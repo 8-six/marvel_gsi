@@ -12,3 +12,42 @@ AIDL=/vendor/lib64/android.hardware.biometrics.fingerprint-V3-ndk.so
 sha256_of() {
   sha256sum "$1" 2> /dev/null | cut -d' ' -f1
 }
+
+MNT=$MODDIR/features/fingerprint/mnt
+
+# KernelSU runs the scripts with busybox, whose stat does not know %C.
+copy_context() {
+  /system/bin/chcon "$(/system/bin/stat -c %C "$1")" "$2"
+}
+
+prepare_driver() {
+  cp "$HAL" "$MNT/hal" || return 1
+  printf libgf_hal.so | dd of="$MNT/hal" bs=1 seek=$HAL_PATCH_OFFSET conv=notrunc 2> /dev/null
+  [ "$(sha256_of "$MNT/hal")" = "$HAL_PATCHED_SHA256" ] || return 1
+
+  cp "$MODDIR/features/fingerprint/libgf_hal.so" "$MNT/lib" || return 1
+
+  chown 0:2000 "$MNT/hal"
+  chmod 755 "$MNT/hal"
+  chown 0:0 "$MNT/lib"
+  chmod 644 "$MNT/lib"
+
+  copy_context "$HAL" "$MNT/hal" && copy_context "$SHIM" "$MNT/lib"
+}
+
+unmount_driver() {
+  umount -l "$HAL"
+  umount -l "$SHIM"
+  umount -l "$MNT"
+}
+
+mount_driver() {
+  # tmpfs because /data is nosuid, which would block the SELinux domain change of the service.
+  mkdir -p "$MNT"
+  mount -t tmpfs -o mode=755 tmpfs "$MNT" || return 1
+
+  prepare_driver && mount --bind "$MNT/lib" "$SHIM" && mount --bind "$MNT/hal" "$HAL" && return 0
+
+  unmount_driver 2> /dev/null
+  return 1
+}
