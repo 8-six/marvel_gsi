@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.6 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.6.1 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -114,7 +114,7 @@ The ROM already has these, so the module does not repeat them:
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Ignore taps in the pocket | After a gesture, `tapwake` turns the proximity sensor on for 80 ms and ignores the gesture if it is covered. The sensor answers in about 10 ms. Without an answer, the screen turns on. `pocket_mode` of the touch driver is not an option: it refuses the value | medium |
+| Ignore taps in the pocket | Not needed. With the proximity sensor covered, the phone sends no gesture to `tapwake`, checked with the check of the module turned off. `mmi_stow` in the kernel probably does this. The module had its own check in v1.6, removed in v1.6.1 | high |
 
 ### Later
 

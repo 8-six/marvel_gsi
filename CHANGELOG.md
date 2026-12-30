@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.6.1
+
+- Removed the pocket option of v1.6: the phone already blocks these taps by itself
+
 ## v1.6
 
 - Tap to wake: ignores taps while the proximity sensor is covered, as in a pocket. It can be turned off
