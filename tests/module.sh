@@ -273,6 +273,24 @@ check "display: keeps the original space when the text option is off" \
   'grep -q MarvelBarSide $CALLS && ! grep -q MarvelPromptGap $CALLS'
 unlink "$CONFIG/display.fingerprint_text"
 
+# busybox runs its own mount, not the fake one.
+sed 's/^mount /: /; s/&& mount /\&\& : /' "$MODULE/features/display/post-fs-data.sh" > "$MODULE/features/display/no-mount.sh"
+printf '#!/bin/sh\n' > "$ROOT/system/bin/chcon"
+chmod 755 "$ROOT/system/bin/chcon"
+add_module nomount
+mkdir -p "$MODULES/nomount/bin"
+printf '#!/bin/sh\necho "nm $*" >> %s\n' "$CALLS" > "$MODULES/nomount/bin/nm"
+chmod 755 "$MODULES/nomount/bin/nm"
+: > "$CALLS"
+run_sh "$MODULE/features/display/no-mount.sh"
+check "display: a NoMount rule keeps the fingerprint text visible to SystemUI" \
+  'grep -q "^nm rule add .*WideOverlay.apk $MODULE/features/display/MarvelPrompt.apk$" $CALLS'
+touch "$MODULES/nomount/disable"
+: > "$CALLS"
+run_sh "$MODULE/features/display/no-mount.sh"
+check "display: does not use a NoMount that is off" '! grep -q "^nm " $CALLS'
+mv "$MODULES/nomount" "$ROOT/"
+
 fake_program sms/atel_ready 'echo "sms ran"'
 fake_program tap-wake/tapwake 'echo "tap-wake ran"'
 for fix in fingerprint display; do

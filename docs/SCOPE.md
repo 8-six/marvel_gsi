@@ -286,6 +286,10 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 - Measured on the phone on 2026-12-30: 45 px over the text and 68 px under it with only a title, with a subtitle, with a short or long description and with a list. The "More options" content was not tested, because Android permits it only to system apps.
 - SystemUI writes this text in the language of the system. The app writes the other lines.
 - A separate APK for Vector is no longer needed.
+- SUSFS 2.4.0 hides the mounts from the apps that have "Umount modules" in KernelSU. This is the default, and SystemUI is one of these apps. Thus it opens the original "Wide" file, and the text goes back into the bar.
+- Measured on the phone on 2026-12-30: a NoMount rule for the same file puts the text at 2286 to 2330 again. The rule must point to the module folder, because NoMount cannot map a file from tmpfs.
+- Without NoMount, set "Umount modules" to off for SystemUI in the manager. Only the manager can change it. This was not tested.
+- The "Tall" overlay is not affected, because the zygote opens it before it starts the apps.
 
 ## Risks in v1.0
 

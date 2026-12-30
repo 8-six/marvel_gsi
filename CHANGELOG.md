@@ -5,6 +5,7 @@
 - `gestures`: new, off by default. Uses the motion sensors of Motorola: chop for the flashlight, lift to wake, flip for Do Not Disturb, lift to silence a call and tap the back for a screenshot. Each one has its own option
 - Settings screen: new look, like the BakaSU manager. `Home` shows the state of the module and the device
 - The conflict warning is now for NoMount Suite. NoMount by maxsteeel leaves the mounts of this module alone
+- `display`: the text of the fingerprint sheet is over the icon again on kernels with SUSFS 2.4.0. This needs NoMount, or "Umount modules" off for SystemUI
 
 ## v1.9
 

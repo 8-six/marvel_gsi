@@ -10,6 +10,7 @@ MODDIR=${0%/*/*/*}
 SCREEN_TARGET=/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk
 PROMPT_TARGET=/system/product/overlay/DisplayCutoutEmulationWide/DisplayCutoutEmulationWideOverlay.apk
 MNT=/mnt/marvel_overlay
+NOMOUNT=/data/adb/modules/nomount/bin/nm
 
 fail() {
   umount "$MNT"
@@ -23,6 +24,15 @@ mount_overlay() {
 
   # PackageManager cannot read the overlay without this context.
   /system/bin/chcon u:object_r:system_file:s0 "$MNT/$1" && mount --bind "$MNT/$1" "$2"
+}
+
+# SUSFS hides the mounts from the apps that have "Umount modules", which is the default. SystemUI is
+# one of them. A NoMount rule stays visible, but its source cannot be in tmpfs.
+add_rule() {
+  [ -x "$NOMOUNT" ] || return 0
+  [ ! -e "${NOMOUNT%/bin/nm}/disable" ] || return 0
+
+  "$NOMOUNT" rule add "$2" "$MODDIR/features/display/$1" > /dev/null 2>&1
 }
 
 require_gsi
@@ -41,6 +51,7 @@ mount_overlay MarvelDisplay.apk "$SCREEN_TARGET" || fail "could not mount the ov
 
 if is_on display.fingerprint_text; then
   mount_overlay MarvelPrompt.apk "$PROMPT_TARGET" || log_w "could not mount the overlay of the fingerprint text"
+  add_rule MarvelPrompt.apk "$PROMPT_TARGET" || log_w "could not add the NoMount rule of the fingerprint text"
 fi
 
 log_i "overlay mounted"
