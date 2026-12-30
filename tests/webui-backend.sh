@@ -61,6 +61,7 @@ case \"\$*\" in
 esac"
 
 install_module "$1" > /dev/null
+echo 1 > "$ROOT/data/adb/marvel_gsi_fix/config/display.enabled"
 run_sh "$MODULE/post-fs-data.sh" 2> /dev/null
 
 # Any file works as the driver, as long as the module expects its hash.

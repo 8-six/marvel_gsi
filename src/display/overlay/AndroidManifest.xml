@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The package name must be the one of the ROM file that this APK covers. With another name, Android
+     deletes the idmap of that path during the boot, and no app can start. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.marvel.display.overlay"
-    android:versionCode="1" android:versionName="0.1">
+    package="com.android.internal.display.cutout.emulation.tall"
+    android:versionCode="1" android:versionName="0.2">
     <application android:hasCode="false" android:label="Marvel Display Fix" />
     <overlay android:targetPackage="android" android:isStatic="true" android:priority="200" />
 </manifest>

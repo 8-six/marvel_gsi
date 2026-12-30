@@ -55,7 +55,7 @@ check "install: keeps an old module turned off" '[ "$(cat $CONFIG/sms.enabled)" 
 check "install: does not call setprop" '! grep -q setprop $CALLS'
 
 run_sh "$MODULE/post-fs-data.sh"
-check "volte starts turned off" 'grep -qx off $STATE/volte.status'
+check "volte and display start turned off" '[ "$(cat $STATE/volte.status $STATE/display.status | sort -u)" = off ]'
 
 echo auto > "$CONFIG/fingerprint.enabled"
 echo 1 > "$CONFIG/volte.enabled"
@@ -86,6 +86,12 @@ run_sh "$MODULE/post-fs-data.sh"
 check "boot: does not run next to an old module" 'grep -q "old module" $STATE/camera.status'
 check "boot: post-fs-data does not call setprop" '! grep -q "^setprop" $CALLS'
 mv "$MODULES/marvel_camera_fix" "$ROOT/"
+
+echo 1 > "$CONFIG/display.enabled"
+echo com.marvel.display.overlay > "$ROOT/data/system/overlays.xml"
+run_sh "$MODULE/post-fs-data.sh"
+check "display: waits one boot after the old overlay" 'grep -q "reboot once more" $STATE/display.status'
+echo com.android.internal.display.cutout.emulation.tall > "$ROOT/data/system/overlays.xml"
 
 for _ in 1 2 3; do
   run_sh "$MODULE/post-fs-data.sh"

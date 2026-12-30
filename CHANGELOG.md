@@ -1,8 +1,13 @@
 # Changelog
 
+## v1.1
+
+- Display: fixes the black screen after a reboot, when no app could open
+- Display: off by default until the fix is tested on the phone
+
 ## v1.0
 
-First release as a single module. It replaces `marvel_fps_fix`, `marvel_sms_fix`, `marvel_tap_wake`, `marvel_display_fix` and `marvel_camera_fix`.
+Not published. First version as a single module. It replaces `marvel_fps_fix`, `marvel_sms_fix`, `marvel_tap_wake`, `marvel_display_fix` and `marvel_camera_fix`.
 
 **New**
 

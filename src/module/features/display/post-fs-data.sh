@@ -18,6 +18,13 @@ fail() {
 
 require_gsi
 [ -f "$TARGET" ] || skip "the ROM has no $TARGET"
+
+# Before v1.1, the overlay had its own package name. Android deletes the idmap of a package that
+# disappears, so it has to forget the old name in a boot without the mount.
+if grep -q com.marvel.display.overlay /data/system/overlays.xml; then
+  skip "replacing the old overlay, reboot once more"
+fi
+
 boot_guard
 
 mkdir -p "$MNT"

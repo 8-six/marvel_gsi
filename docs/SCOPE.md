@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but has not been tested on the phone. Updated on 2026-12-29.
+Plan of the module that joins the five old ones. **v1.1 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -16,9 +16,10 @@ Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but h
 
 | Version | Goal | Condition to publish |
 |:---|:---|:---|
-| v1.0 | Join everything without losing what already works | Boot and the five original fixes tested on the phone |
-| v1.1 | Fingerprint recovery and, last, the Vector extra | v1.0 is stable |
-| v1.2 | Display, charging and touch settings | The controls are found in the driver |
+| v1.0 | Join everything without losing what already works | Not published: black screen, see v1.1 |
+| v1.1 | Fix the black screen caused by the display fix | Boot and the five original fixes tested on the phone |
+| v1.2 | Fingerprint recovery and, last, the Vector extra | v1.1 is stable |
+| v1.3 | Display, charging and touch settings | The controls are found in the driver |
 
 ### v1.0
 
@@ -40,19 +41,33 @@ Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but h
 | Status in the module list | KernelSU's `override.description`, like "5 of 5 fixes active". Not checked on BakaSU | medium |
 | Update notice | `updateJson`, from the latest release. Only works once a release is published | medium |
 | Report | `action.sh`, see below | high |
-| Settings screen | `webroot/`, opened by the manager. Status, options, logs and report. In v1.1 it also controls the Vector extra, so no other app needs root | medium |
+| Settings screen | `webroot/`, opened by the manager. Status, options, logs and report. In v1.2 it also controls the Vector extra, so no other app needs root | medium |
 | Conflict warning | The report and the installer point out the cases in "Other modules" | high |
 
 **The report shows:** the status of each fix; firmware and ROM; RKP; IMS; `secure app spawning`, which breaks root; `/metadata` on `tmpfs`; memory, temperature and battery. It never shows IMEI, phone number, account or serial number.
 
 ### v1.1
 
+On the first boots of v1.0, the system started but no app could open, not even SystemUI. The crash reports of 2026-12-29 show the zygote children failing to open the idmap of the display overlay, which was already deleted.
+
+- The overlay covers the file of the ROM's "Tall" cutout, but had another package name. The zygote creates the idmap for that path early in the boot.
+- According to AOSP, the overlay manager then sees that the "Tall" package is gone and deletes the idmap by its path, which is now the one of our overlay. It does not create it again for this kind of overlay.
+- It is not known why the old `marvel_display_fix`, with the same mount, did not fail.
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Keep the idmap | The overlay has the same package name as the file it covers, so no package disappears | medium |
+| Coming from the old name | The first boot goes without the mount, so Android forgets the old package | medium |
+| Display off by default | Until the two items above are tested on the phone | high |
+
+### v1.2
+
 | Item | How | Confidence |
 |:---|:---|:---:|
 | Fingerprint returns if the service restarts | Do the mounts again. Today it only returns on the next boot | medium |
 | Vector extra, last | Separate, optional APK. Starts with the fingerprint text. Candidates: double tap without `dumpsys`, and pocket detection | low |
 
-### v1.2
+### v1.3
 
 Everything off by default.
 
@@ -161,7 +176,7 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 - The cause is the SystemUI layout: the text is 24 dp below the icon, without considering the bar. There are only 27 px between them.
 - Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), not in a dimension that the module could replace, as it does with the status bar.
 - **Out of the main module.** The right place to fix it is the ROM.
-- **Optional extra, in v1.1:** a separate APK for Vector, with only SystemUI in its scope. After each layout, if the text is inside the bar, it moves up to the free space between 2330 and 2398, with `setTranslationY`. It does not move the icon or the sensor area. Any error must be ignored, so SystemUI does not crash. Without Vector, the APK does nothing.
+- **Optional extra, in v1.2:** a separate APK for Vector, with only SystemUI in its scope. After each layout, if the text is inside the bar, it moves up to the free space between 2330 and 2398, with `setTranslationY`. It does not move the icon or the sensor area. Any error must be ignored, so SystemUI does not crash. Without Vector, the APK does nothing.
 
 ## Risks in v1.0
 

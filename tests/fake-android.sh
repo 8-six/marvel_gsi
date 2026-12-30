@@ -14,9 +14,9 @@ fake_android_create() {
   MODULE=$MODULES/marvel_gsi_fix
   CALLS=$ROOT/calls
 
-  mkdir -p "$ROOT"/{bin,props,proc,mnt/phh,system/bin,vendor/lib64/hw} "$MODULES" \
+  mkdir -p "$ROOT"/{bin,props,proc,data/system,mnt/phh,system/bin,vendor/lib64/hw} "$MODULES" \
     "$ROOT/sys/class/touchscreen/primary" "$ROOT/system/product/overlay/DisplayCutoutEmulationTall"
-  touch "$CALLS" "$ROOT/proc/mounts" "$ROOT/system/bin/qcom-atel-ready" \
+  touch "$CALLS" "$ROOT/data/system/overlays.xml" "$ROOT/proc/mounts" "$ROOT/system/bin/qcom-atel-ready" \
     "$ROOT/sys/class/touchscreen/primary/gesture" \
     "$ROOT/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk"
 
@@ -72,7 +72,7 @@ install_module() {
   mkdir -p "$update"
   unzip -q "$1" -d "$update"
   find "$update" -name '*.sh' -exec \
-    sed -i -E "s#(^|[ \"'=<(:-])/(data/adb|system|sys|vendor|mnt|proc|sdcard)/#\1$ROOT/\2/#g" {} +
+    sed -i -E "s#(^|[ \"'=<(:-])/(data/adb|data/system|system|sys|vendor|mnt|proc|sdcard)/#\1$ROOT/\2/#g" {} +
 
   run_sh -c "
     MODPATH=$update

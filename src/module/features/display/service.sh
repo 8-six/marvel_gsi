@@ -42,7 +42,7 @@ case "$(get_status display)" in
   *) exit 0 ;;
 esac
 
-if cmd overlay list --user 0 | grep -qF '[x] com.marvel.display.overlay'; then
+if cmd overlay list --user 0 | grep -qF '[x] com.android.internal.display.cutout.emulation.tall'; then
   log_i "overlay active"
   set_status active
 else

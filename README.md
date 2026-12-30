@@ -6,9 +6,9 @@ KernelSU module that fixes fingerprint, SMS, double tap, display, camera and mob
 |:---:|:---:|:---:|:---:|
 | XT2605-3 | A171SWEH.36-31-2 | RestlessOS 17.0.0, installed or through DSU | BakaSU |
 
-The original fixes were tested on a single phone, with this combination. **v1.0, which joins them in one module, has not been tested on the phone yet.**
+The original fixes were tested on a single phone, with this combination. **The single module is still being tested on the phone.** v1.0 left the screen black because of the display fix, so v1.1 changes that fix and turns it off by default.
 
-See [docs/SCOPE.md](docs/SCOPE.md) for what comes after v1.0.
+See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 
 ## Fixes
 
@@ -17,7 +17,7 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes after v1.0.
 | `fingerprint` | Enrollment fails | Fingerprint unlock works |
 | `sms` | SMS does not arrive | SMS arrives, even with the screen off |
 | `tap-wake` | Double tap does nothing | Wakes the screen, and turns it off on the lock screen |
-| `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes |
+| `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. Off by default |
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
 | `network` | 4G and 5G may be blocked | Allows both, once per SIM slot |
 | `volte` | VoLTE turned on by hand | Forces VoLTE. **Not tested**, off by default |
@@ -44,7 +44,7 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 
 | File | Default | Effect |
 |:---|:---:|:---|
-| `<fix>.enabled` | `1`, except `volte` | Turns the fix on or off |
+| `<fix>.enabled` | `1`, except `display` and `volte` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
 | `fingerprint.keep_mounts` | `0` | Keeps the fix if the fingerprint service restarts, but apps can see the mounts |
@@ -87,7 +87,7 @@ The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the
 | `fingerprint` | Needs the driver of this firmware. If the fingerprint service restarts, the fix only returns on the next boot |
 | `sms` | Stays idle if the ROM already has the fix |
 | `tap-wake` | Does not know when the phone is in a pocket. Turns the screen off only on the lock screen, in an area without notifications and above the fingerprint icon |
-| `display` | Fixed sizes, for the 1272×2772 panel |
+| `display` | Fixed sizes, for the 1272×2772 panel. |
 | `camera` | Needs the driver of this firmware |
 
 `fingerprint` and `display` turn themselves off after two boots that do not finish. Updating the module turns them on again.
