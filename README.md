@@ -89,8 +89,8 @@ Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the
 | `[~]` | eSIM | Activate it on the stock ROM first: the modem refuses the commands from OpenEUICC |
 | `[~]` | Play Integrity | Only `MEETS_BASIC_INTEGRITY` |
 | `[ ]` | RCS | The messaging app of the ROM does not offer it |
-| `[?]` | NFC payments | Reading tags works |
-| `[?]` | HD streaming | Widevine is L1 |
+| `[?]` | NFC payments | Reading tags works, and the controller starts. Not tested at a terminal |
+| `[ ]` | Protected streaming | Widevine reports L1, but the secure chip refuses to make its certificate. Apps that select L3 play in SD |
 
 ### Ultra-wide in Open Camera
 

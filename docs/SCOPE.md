@@ -203,7 +203,7 @@ The RestlessOS README says that hardware attestation does not work on a GSI, so 
 | Video profiles | TrebleDroid points to a file that does not exist on this device. The camera fix already corrects it |
 | `vendor.qti.camera.provider` crashes once per boot | Harmless. With "Expose Aux cameras" on, the TrebleDroid app [restarts `cameraserver`](https://github.com/TrebleDroid/treble_app/blob/master/app/src/main/java/me/phh/treble/app/Misc.kt) after the first unlock, and the Motorola service aborts on purpose to start again with it. Both return in about 1 s. Leave the option on: it exposes the ultra-wide camera |
 | "Device is not certified" by Google | Solved by registering on Google's site, not by a module |
-| Widevine | It is L1 in the README. HD streaming has not been tested |
+| Widevine | Reports L1, but does not play. See "Protected streaming" |
 | Bluetooth AAC audio, USB headphones, taking photos inside apps | There are reports on RestlessOS (#253, #256, #261). Test before adding anything |
 
 ## Other modules
@@ -237,7 +237,21 @@ Checked on 2026-12-29. Only the first line was tested on this device.
 | Problem | Hypothesis | Missing |
 |:---|:---|:---|
 | After a reboot, an app that keeps a key tied to the fingerprint fails until the password is typed | The fingerprint is accepted, but the key is no longer in the Android Keystore (`KeyNotFound`). The app was in the list of a module that intercepts keys, the main suspect | Enroll the fingerprint in the app again without that module, reboot and compare |
-| HD streaming, USB headphones, Bluetooth AAC, photos inside apps | Not tested on this device | Test |
+| USB headphones, Bluetooth AAC, photos inside apps | The software is ready: USB audio is in the kernel and in the audio policy, and Bluetooth starts its AAC encoder | Test with real headphones |
+
+### Protected streaming
+
+Measured on 2026-12-30 with the public test video and license server of Widevine.
+
+| Mode | Result |
+|:---|:---|
+| L1, the default | `getProvisionRequest` fails with `cdmError 323`, `oemError 1`. No app can get a license |
+| L3, selected by the app | Gets the certificate and the license, and plays 12 s of encrypted 480p video |
+| L3 for all apps | Same result. A test mounted an empty file over `/vendor/lib64/liboemcrypto.so` and restarted the Widevine service. The test then removed the mount |
+
+- The secure chip refuses to sign the request of provisioning 4.0. The unlocked bootloader is the probable cause, as in [reports from other devices](https://xdaforums.com/t/fix-widevine-l1-unlocked-bootloader.4731374/).
+- The known method to get L1 again uses a keybox from another device. It is out of scope.
+- A fix can use L3 for all apps. They then play in SD and do not fail.
 
 ### Fingerprint sheet over the 3-button bar
 
