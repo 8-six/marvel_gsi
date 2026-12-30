@@ -1,0 +1,482 @@
+import { appearance, changeAppearance, colorOf, readWallpaperColors } from './appearance.js';
+import { FIXES } from './fixes.js';
+import { icon } from './icons.js';
+import { logView } from './log.js';
+import { isAvailable, readDevice, readStatus, run } from './module.js';
+import { PALETTES } from './palettes.js';
+import { animate, confirm, goBack, openTab, push, start } from './router.js';
+import {
+  actionItem,
+  chip,
+  el,
+  iconButton,
+  item,
+  itemText,
+  progress,
+  segments,
+  snackbar,
+  subheader,
+  switchButton,
+  warning,
+} from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+
+const TABS = [
+  { screen: 'fixes', name: 'Fixes', icon: 'tune' },
+  { screen: 'log', name: 'Log', icon: 'description' },
+  { screen: 'device', name: 'Device', icon: 'smartphone' },
+];
+
+const SCREENS = {
+  fixes: drawFixes,
+  fix: drawFix,
+  log: drawLog,
+  device: drawDevice,
+  settings: drawSettings,
+  report: drawReport,
+};
+
+let status;
+let device;
+let logOptions = { old: false, problemsOnly: false };
+let statusListeners = [];
+
+/** Runs an action and shows its error, if any. */
+async function attempt(action) {
+  try {
+    await action();
+  } catch (error) {
+    snackbar(error.message);
+  }
+}
+
+/** Runs now and again whenever the status changes, until another screen opens. */
+function onStatus(listener) {
+  statusListeners.push(listener);
+  listener();
+}
+
+async function refreshStatus() {
+  status = await readStatus();
+  statusListeners.forEach((listener) => listener());
+  drawReboot();
+}
+
+function drawReboot() {
+  $('reboot').hidden = status.changed.length === 0 && !status.firstBoot;
+}
+
+function draw(route) {
+  statusListeners = [];
+  const isTab = TABS.some(({ screen }) => screen === route.screen);
+
+  document.body.classList.toggle('with-nav', isTab);
+  for (const button of $('nav').children) {
+    button.toggleAttribute('aria-current', button.dataset.screen === route.screen);
+  }
+
+  SCREENS[route.screen](route);
+}
+
+function drawPage({ title, subtitle, actions = [] }, ...content) {
+  const isTab = document.body.classList.contains('with-nav');
+  const headline = el('h1', {}, title);
+  const intro = subtitle ? el('p', {}, subtitle) : null;
+
+  $('app-bar').replaceChildren(
+    ...(isTab ? [] : [iconButton('arrow_back', 'Back', goBack)]),
+    el('span', { className: 'app-bar-title', 'aria-hidden': true }, title),
+    ...actions,
+    ...(isTab ? [iconButton('settings', 'Settings', () => push({ screen: 'settings' }))] : []),
+  );
+  $('page').replaceChildren(el('div', {}, el('div', { className: 'headline' }, headline, intro), ...content));
+
+  headlineObserver.disconnect();
+  headlineObserver.observe(headline);
+}
+
+const headlineObserver = new IntersectionObserver(
+  ([entry]) => $('app-bar').classList.toggle('scrolled', !entry.isIntersecting),
+  { rootMargin: '-80px 0px 0px' },
+);
+
+const loading = () => el('div', { className: 'loading', role: 'progressbar', 'aria-label': 'Loading' });
+
+function askReboot() {
+  confirm({
+    name: 'restart_alt',
+    title: 'Reboot now?',
+    text: 'Unsaved work in other apps will be lost.',
+    action: 'Reboot',
+    onconfirm: () => attempt(() => run('reboot')),
+  });
+}
+
+const STATES = {
+  active: 'Active',
+  pending: 'Waiting',
+  inactive: 'Not in use',
+  error: 'Stopped',
+  off: 'Off',
+};
+
+const isOn = (fix) => status.config(`${fix.id}.enabled`) === '1';
+
+/** The module sets "auto" when it turns a fix off after failed boots. */
+const isBroken = (fix) =>
+  status.config(`${fix.id}.enabled`) === 'auto' || (isOn(fix) && status.fix(fix.id).state === 'error');
+
+const hasChange = (fix) => status.changed.some((key) => key.startsWith(`${fix.id}.`));
+
+function describe(fix) {
+  if (status.changed.includes(`${fix.id}.enabled`)) return `${isOn(fix) ? 'On' : 'Off'} after reboot`;
+  if (hasChange(fix)) return 'Options change after reboot';
+
+  const { state, reason } = status.fix(fix.id);
+  const name = STATES[state] ?? 'Starts after reboot';
+  return reason ? `${name}: ${reason}` : name;
+}
+
+const needsAttention = (fix) =>
+  hasChange(fix) || isBroken(fix) || ['pending', 'inactive'].includes(status.fix(fix.id).state);
+
+async function changeSetting(key, value) {
+  await run('set', key, value ? '1' : '0');
+  await refreshStatus();
+}
+
+function drawFixes() {
+  const fixes = FIXES.toSorted((a, b) => isBroken(b) - isBroken(a));
+
+  drawPage(
+    { title: 'Marvel GSI Fix', subtitle: status.firstBoot ? 'Reboot to start the module' : null },
+    ...fixes.map(fixItem),
+  );
+}
+
+function fixItem(fix) {
+  const detail = el('span', { className: 'item-detail' });
+  const open = el(
+    'button',
+    { className: 'item-main', onclick: () => push({ screen: 'fix', id: fix.id }) },
+    icon(fix.icon),
+    el('span', { className: 'item-text' }, el('span', { className: 'item-title' }, fix.name), detail),
+  );
+
+  const toggle = switchButton('item-switch', isOn(fix), (value) => changeSetting(`${fix.id}.enabled`, value));
+  toggle.setAttribute('aria-label', fix.name);
+
+  onStatus(() => {
+    detail.textContent = needsAttention(fix) ? describe(fix) : fix.about;
+    detail.classList.toggle('error', isBroken(fix));
+  });
+
+  return el('div', { className: 'split-item' }, open, toggle);
+}
+
+function drawFix({ id }) {
+  const fix = FIXES.find((candidate) => candidate.id === id);
+  const log = el('div', {}, loading());
+  const readLog = async () => log.replaceChildren(logView(await run('log', fix.id)));
+
+  const state = el('span');
+  const mainSwitch = switchButton(
+    'main-switch',
+    isOn(fix),
+    (value) => changeSetting(`${fix.id}.enabled`, value),
+    state,
+  );
+  onStatus(() => {
+    state.textContent = describe(fix);
+    mainSwitch.classList.toggle('broken', isBroken(fix));
+  });
+
+  const options = fix.options.map(({ key, name, about }) =>
+    switchButton('item', status.config(key) === '1', (value) => changeSetting(key, value), itemText(name, about)),
+  );
+
+  drawPage(
+    { title: fix.name, subtitle: fix.about },
+    mainSwitch,
+    ...options,
+    fix.action ? fixAction(fix, readLog) : null,
+    subheader('Log'),
+    log,
+  );
+
+  attempt(readLog);
+}
+
+function fixAction(fix, onfinish) {
+  const act = () =>
+    attempt(async () => {
+      button.disabled = true;
+
+      try {
+        await run(fix.action.command);
+        await refreshStatus();
+        await onfinish();
+      } finally {
+        button.disabled = !isOn(fix);
+      }
+    });
+
+  const button = el('button', { className: 'tonal-button', onclick: act }, icon(fix.action.icon), fix.action.name);
+  onStatus(() => (button.disabled = !isOn(fix)));
+
+  return el('div', { className: 'item-action' }, button);
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    snackbar('Copied');
+  } catch {
+    snackbar('Could not copy');
+  }
+}
+
+const saveReport = () => attempt(async () => snackbar(`Saved to ${await run('export')}`));
+
+function drawLog() {
+  const chips = el('div', { className: 'chips' });
+  const content = el('div');
+  let text = '';
+
+  const select = (options) => () => {
+    const reload = options.old !== undefined && options.old !== logOptions.old;
+    logOptions = { ...logOptions, ...options };
+    drawChips();
+
+    if (reload) {
+      attempt(readLog);
+    } else {
+      drawLines();
+    }
+  };
+
+  const drawChips = () => {
+    const { old, problemsOnly } = logOptions;
+
+    chips.replaceChildren(
+      chip('This boot', !old, select({ old: false })),
+      chip('Previous boot', old, select({ old: true })),
+      chip('Problems', problemsOnly, select({ problemsOnly: !problemsOnly })),
+    );
+  };
+
+  const drawLines = () =>
+    content.replaceChildren(logView(text, { showSource: true, problemsOnly: logOptions.problemsOnly }));
+
+  const readLog = async () => {
+    content.replaceChildren(loading());
+    text = await run('log', 'all', ...(logOptions.old ? ['old'] : []));
+    drawLines();
+  };
+
+  drawPage(
+    {
+      title: 'Log',
+      actions: [iconButton('content_copy', 'Copy', () => copy(text))],
+    },
+    chips,
+    content,
+  );
+
+  drawChips();
+  attempt(readLog);
+}
+
+function drawDevice() {
+  const content = el('div', {}, device ? deviceFacts() : loading());
+  drawPage({ title: 'Device' }, content);
+
+  attempt(async () => {
+    device = await readDevice();
+    content.replaceChildren(deviceFacts());
+  });
+}
+
+const GENERATIONS = { NR: '5G', LTE: '4G', UMTS: '3G', GSM: '2G' };
+
+function simText(types) {
+  const names = Object.keys(GENERATIONS).filter((type) => types.split('|').includes(type));
+  return names.length > 0 ? names.map((type) => GENERATIONS[type]).join(', ') : 'No answer';
+}
+
+function imsText() {
+  if (device.get('network.ims_qualcomm') === 'true') return 'Qualcomm';
+  if (device.get('network.ims_rom') === 'true') return 'ROM';
+  return 'Not set';
+}
+
+function deviceFacts() {
+  const totalMemory = device.get('memory.total_mb');
+  const usedMemory = totalMemory - device.get('memory.available_mb');
+  const gigabytes = (megabytes) => (megabytes / 1024).toFixed(1);
+  const battery = device.get('battery.level');
+  const untested = device.get('device.firmware') === 'tested' ? '' : ' (not tested with this module)';
+
+  return el(
+    'div',
+    {},
+    ...device.all('warning').map(warning),
+    item('battery', 'Battery', `${battery}%, ${device.get('battery.temperature')} °C`),
+    progress(battery),
+    item('memory', 'Memory', `${gigabytes(usedMemory)} of ${gigabytes(totalMemory)} GB`),
+    progress((usedMemory / totalMemory) * 100),
+
+    subheader('System'),
+    item(null, 'Model', device.get('device.model')),
+    item(null, 'Android', `${device.get('device.android')}, security patch ${device.get('device.patch')}`),
+    item(null, 'ROM', device.get('device.rom')),
+    item(null, 'Firmware', device.get('device.vendor') + untested),
+    item(null, 'Kernel', device.get('device.kernel')),
+    item(null, 'Added to the boot time', `${device.get('module.post_fs_data_seconds') || 0} s`),
+
+    subheader('Mobile network'),
+    item(null, 'SIM 1', simText(device.get('network.sim1'))),
+    item(null, 'SIM 2', simText(device.get('network.sim2'))),
+    item(null, 'VoLTE service', imsText()),
+  );
+}
+
+const THEMES = [
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+];
+
+function drawSettings() {
+  const look = el('div');
+
+  const change = (values) =>
+    animate('theme', () => {
+      changeAppearance(values);
+      drawLook();
+    });
+
+  const colorButton = (color, name) => {
+    const selected = color === appearance.color;
+    const style = `background: ${colorOf(color, 'primary')}; color: ${colorOf(color, 'onPrimary')}`;
+    const mark = selected ? 'check' : color === 'wallpaper' ? 'wallpaper' : null;
+
+    return el(
+      'button',
+      { className: 'color', role: 'radio', 'aria-checked': selected, onclick: () => change({ color }) },
+      el('span', { className: 'color-sample', style }, mark ? icon(mark) : null),
+      name,
+    );
+  };
+
+  const drawLook = () =>
+    look.replaceChildren(
+      segments('Theme', THEMES, appearance.theme, (theme) => change({ theme })),
+      el(
+        'div',
+        { className: 'colors', role: 'radiogroup', 'aria-label': 'Color' },
+        colorButton('wallpaper', 'Material You'),
+        ...Object.entries(PALETTES).map(([color, { name }]) => colorButton(color, name)),
+      ),
+      switchButton(
+        'item',
+        appearance.black,
+        (black) => changeAppearance({ black }),
+        itemText('Black background', 'In the dark theme'),
+      ),
+    );
+
+  drawLook();
+  drawPage(
+    { title: 'Settings' },
+    subheader('Appearance'),
+    look,
+
+    subheader('Module'),
+    actionItem('description', 'Report', 'Copy or save it to ask for help', () => push({ screen: 'report' })),
+    actionItem('delete_sweep', 'Clear logs', null, askClearLogs),
+    actionItem('settings_backup_restore', 'Reset fixes', 'All on, except VoLTE', askReset),
+
+    subheader('About'),
+    actionItem('releases', 'Version', status.version, () => attempt(() => run('open', 'releases'))),
+    actionItem('code', 'Source code', 'github.com/8-six/marvel_gsi', () => attempt(() => run('open', 'source'))),
+  );
+}
+
+function drawReport() {
+  const content = el('div', {}, loading());
+  let text = '';
+
+  drawPage(
+    {
+      title: 'Report',
+      actions: [
+        iconButton('content_copy', 'Copy', () => copy(text)),
+        iconButton('download', 'Save', saveReport),
+      ],
+    },
+    content,
+  );
+
+  attempt(async () => {
+    text = await run('report');
+    content.replaceChildren(el('pre', { className: 'report' }, text));
+  });
+}
+
+function askClearLogs() {
+  confirm({
+    name: 'delete_sweep',
+    title: 'Clear logs?',
+    text: 'Deletes the logs of this boot and the previous one.',
+    action: 'Clear',
+    onconfirm: () =>
+      attempt(async () => {
+        await run('clear-logs');
+        snackbar('Logs cleared');
+      }),
+  });
+}
+
+function askReset() {
+  confirm({
+    name: 'settings_backup_restore',
+    title: 'Reset fixes?',
+    text: 'Turns on every fix except VoLTE and resets their options.',
+    action: 'Reset',
+    onconfirm: () =>
+      attempt(async () => {
+        await run('restore-defaults');
+        await refreshStatus();
+        snackbar('Fixes reset');
+      }),
+  });
+}
+
+async function main() {
+  $('nav').replaceChildren(
+    ...TABS.map(({ screen, name, icon: iconName }) =>
+      el(
+        'button',
+        { 'data-screen': screen, onclick: () => openTab(screen) },
+        el('span', { className: 'nav-icon' }, icon(iconName)),
+        name,
+      ),
+    ),
+  );
+  $('reboot').append(icon('restart_alt'), 'Reboot');
+  $('reboot').addEventListener('click', askReboot);
+
+  if (!isAvailable()) throw new Error('Open this from the KernelSU manager.');
+
+  await refreshStatus();
+  start(draw, { screen: 'fixes' });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) attempt(refreshStatus);
+  });
+  await readWallpaperColors();
+}
+
+main().catch((error) => $('page').replaceChildren(warning(error.message)));

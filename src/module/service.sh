@@ -4,13 +4,17 @@ MODDIR=${0%/*}
 . "$MODDIR/lib/common.sh"
 
 for FEATURE in $FEATURES; do
-  script=$MODDIR/features/$FEATURE/service.sh
+  dir=$MODDIR/features/$FEATURE
 
-  [ -f "$script" ] || continue
-  is_on "$FEATURE.enabled" || continue
+  if ! is_on "$FEATURE.enabled"; then
+    [ -f "$dir/off.sh" ] && sh "$dir/off.sh"
+    continue
+  fi
+
+  [ -f "$dir/service.sh" ] || continue
   has_legacy_module "$FEATURE" && continue
 
-  sh "$script" &
+  sh "$dir/service.sh" &
 done
 
 wait_boot

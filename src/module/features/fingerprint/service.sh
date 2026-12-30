@@ -35,7 +35,7 @@ remove_mounts() {
 
   if [ "$(service_pid)" != "$before" ] || [ ! -d "/proc/$before" ]; then
     log_e "the service restarted without the library"
-    set_status error "stopped, reboot to recover"
+    set_status error "the service restarted, reboot to recover"
   fi
 }
 

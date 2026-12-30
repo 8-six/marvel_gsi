@@ -6,6 +6,10 @@ MODDIR=${0%/*}
 
 started=$(uptime_s)
 
+# cli.sh compares this copy with the current settings, to ask for a reboot.
+rm -rf /data/adb/marvel_gsi_fix/state/booted
+cp -r "$CONFIG_DIR" "$STATE_DIR/booted"
+
 for FEATURE in $FEATURES; do
   [ -f "$(log_file)" ] && mv "$(log_file)" "$(log_file).old"
   state_unset "$FEATURE.status"

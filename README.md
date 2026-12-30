@@ -32,11 +32,11 @@ To go from the stock ROM to RestlessOS, follow the [install guide](docs/INSTALL.
 2. Install it in the KernelSU manager. It removes the five old modules, and keeps off what you had turned off.
 3. Reboot twice. On the first boot, Android is still rebuilding its index of display overlays.
 
-The Action button shows the status of each fix.
+The module opens a settings screen in the manager, with the status, options and log of each fix. The Action button prints a report.
 
 ## Configure
 
-Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot.
+Use the settings screen, or a root shell. Settings are files in `/data/adb/marvel_gsi_fix/config`, with `1` for on and `0` for off. They are kept when you update, and apply after a reboot.
 
 ```bash
 su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
@@ -97,13 +97,14 @@ The three cameras are ID 0 (main), 1 (front) and 2 (ultra-wide). By default, the
 ```bash
 make NDK=/path/to/android-ndk-r27c
 make test NDK=/path/to/android-ndk-r27c
+make test-webui NDK=/path/to/android-ndk-r27c   # also saves screenshots, needs Playwright
 ```
 
 The zip goes to `dist/`. Run `make help` for the other targets.
 
 | Folder | Contents |
 |:---|:---|
-| `src/module` | What goes into the zip: scripts at the top, one folder per fix in `features/` |
+| `src/module` | What goes into the zip: scripts at the top, one folder per fix in `features/`, settings screen in `webroot/` |
 | `src/native` | C and C++ sources |
 | `src/display` | Sources of the display overlay and of `bar.jar` |
 | `tools` | Scripts to install the GSI from a PC |

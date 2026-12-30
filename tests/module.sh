@@ -128,6 +128,25 @@ sed -i "s/^DRIVER_SHA256=.*/DRIVER_SHA256=$(sha256sum < "$DRIVER_COPY" | cut -d'
 run_sh "$MODULE/features/camera/post-fs-data.sh"
 check "camera: patches the driver and checks it" 'grep -qx active $STATE/camera.status'
 
+cli() {
+  run_sh "$MODULE/cli.sh" "$@"
+}
+
+run_sh "$MODULE/post-fs-data.sh"
+cli set display.enabled 1
+check "cli: lists what needs a reboot" 'cli status | grep -qx changed=display.enabled'
+cli set display.enabled 0
+check "cli: a change that was undone does not" '! cli status | grep -q ^changed='
+check "cli: refuses unknown settings and values" '! cli set ../x 1 2> /dev/null && ! cli set sms.enabled 2 2> /dev/null'
+check "cli: refuses unknown logs" '! cli log ../config/sms.enabled 2> /dev/null'
+check "cli: prints no colors when Android has none" '[ -z "$(cli colors)" ]'
+
+: > "$CALLS"
+touch "$STATE/volte.changed"
+echo 0 > "$CONFIG/volte.enabled"
+run_sh "$MODULE/service.sh" 2> /dev/null
+check "volte: turning it off undoes the property" 'grep -q "delete persist.dbg.volte_avail_ovr" $CALLS'
+
 run_sh "$MODULE/action.sh" > "$ROOT/report" 2>&1
 check "report: is complete" 'grep -q "^Warnings" $ROOT/report && grep -q "^Logs:" $ROOT/report'
 

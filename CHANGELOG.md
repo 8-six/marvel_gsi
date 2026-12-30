@@ -8,9 +8,10 @@ First release as a single module. It replaces `marvel_fps_fix`, `marvel_sms_fix`
 
 - `network`: allows 4G and 5G, once per SIM slot
 - `volte`: forces VoLTE. Not tested, off by default
+- Settings screen, opened from the manager
 - Action button with a device report
 - Settings and logs in `/data/adb/marvel_gsi_fix`, kept across updates
-- Turning off `tap-wake.finger_wake` or `tap-wake.double_tap_sleep` disables just that gesture
+- Each double tap gesture can be turned off on its own
 
 **Fixed**
 

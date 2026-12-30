@@ -131,6 +131,10 @@ test-shim: | check-ndk ## Test the fingerprint library with a fake panel
 		-L$(BUILD)/test -lbinder_ndk -ldl -lpthread -Wl,-rpath,'$$ORIGIN'
 	$(BUILD)/test/shim_test
 
+.PHONY: test-webui
+test-webui: $(DIST)/$(ZIP) ## Test the settings screen and save screenshots (needs playwright)
+	node tests/webui.js $(DIST)/$(ZIP) $(BUILD)/screenshots
+
 .PHONY: lint
 lint: ## Check the scripts and the formatting (needs shellcheck, shfmt and clang-format)
 	shellcheck --severity=warning --exclude=SC1090,SC1091,SC2034,SC2148,SC2154,SC3043 $(SCRIPTS)

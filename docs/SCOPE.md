@@ -17,7 +17,7 @@ Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but h
 | Version | Goal | Condition to publish |
 |:---|:---|:---|
 | v1.0 | Join everything without losing what already works | Boot and the five original fixes tested on the phone |
-| v1.1 | Settings screen, fingerprint recovery and, last, the Vector extra | v1.0 is stable |
+| v1.1 | Fingerprint recovery and, last, the Vector extra | v1.0 is stable |
 | v1.2 | Display, charging and touch settings | The controls are found in the driver |
 
 ### v1.0
@@ -40,6 +40,7 @@ Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but h
 | Status in the module list | KernelSU's `override.description`, like "5 of 5 fixes active". Not checked on BakaSU | medium |
 | Update notice | `updateJson`, from the latest release. Only works once a release is published | medium |
 | Report | `action.sh`, see below | high |
+| Settings screen | `webroot/`, opened by the manager. Status, options, logs and report. In v1.1 it also controls the Vector extra, so no other app needs root | medium |
 | Conflict warning | The report and the installer point out the cases in "Other modules" | high |
 
 **The report shows:** the status of each fix; firmware and ROM; RKP; IMS; `secure app spawning`, which breaks root; `/metadata` on `tmpfs`; memory, temperature and battery. It never shows IMEI, phone number, account or serial number.
@@ -48,7 +49,6 @@ Plan of the module that joins the five old ones. **v1.0 is on `develop`**, but h
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Settings screen | `webroot/`, opened by the manager. It is the only screen: it also controls the Vector extra, so no other app needs root | medium |
 | Fingerprint returns if the service restarts | Do the mounts again. Today it only returns on the next boot | medium |
 | Vector extra, last | Separate, optional APK. Starts with the fingerprint text. Candidates: double tap without `dumpsys`, and pocket detection | low |
 

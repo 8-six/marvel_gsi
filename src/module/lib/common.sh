@@ -104,6 +104,7 @@ turn_off() {
   log_e "turned off: $*"
   set_status off "$*"
   config_set "$FEATURE.enabled" auto
+  echo auto > "$STATE_DIR/booted/$FEATURE.enabled"
 }
 
 # Added by TrebleDroid
@@ -172,6 +173,6 @@ supervise() {
   done
 
   log_e "gave up"
-  set_status error "stopped, see the log"
+  set_status error "crashed 10 times in a row"
   return 1
 }
