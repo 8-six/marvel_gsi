@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.3.1 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.4 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -20,7 +20,7 @@ Plan of the module that joins the five old ones. **v1.3.1 is on `develop`.** v1.
 | v1.1 | Fix the black screen caused by the display fix | Boot and the five original fixes tested on the phone |
 | v1.2 | Protection against a black screen | A normal boot on the phone does not trigger it |
 | v1.3 | Faster settings screen | Checked on the phone |
-| v1.4 | Fingerprint recovery and, last, the Vector extra | v1.3 is stable |
+| v1.4 | Fingerprint recovery and the text of the fingerprint sheet | Checked on the phone |
 | v1.5 | Display, charging and touch settings | The controls are found in the driver |
 
 ### v1.0
@@ -43,7 +43,7 @@ Plan of the module that joins the five old ones. **v1.3.1 is on `develop`.** v1.
 | Status in the module list | KernelSU's `override.description`, like "5 of 5 fixes active". Not checked on BakaSU | medium |
 | Update notice | `updateJson`, from the latest release. Only works once a release is published | medium |
 | Report | `action.sh`, see below | high |
-| Settings screen | `webroot/`, opened by the manager. Status, options, logs and report. In v1.4 it also controls the Vector extra, so no other app needs root | medium |
+| Settings screen | `webroot/`, opened by the manager. Status, options, logs and report | medium |
 | Conflict warning | The report and the installer point out the cases in "Other modules" | high |
 
 **The report shows:** the status of each fix; firmware and ROM; RKP; IMS; `secure app spawning`, which breaks root; `/metadata` on `tmpfs`; memory, temperature and battery. It never shows IMEI, phone number, account or serial number.
@@ -89,8 +89,8 @@ Another module that breaks SystemUI can make this one turn off its fixes by mist
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Fingerprint returns if the service restarts | Do the mounts again. Today it only returns on the next boot | medium |
-| Vector extra, last | Separate, optional APK. Starts with the fingerprint text. Candidates: double tap without `dumpsys`, and pocket detection | low |
+| Fingerprint returns if the service restarts | `resetprop -w` waits for the process to change, then the mounts are done again and removed. Checked on the phone: about 10 s after the service was killed | high |
+| Text of the fingerprint sheet | An overlay for the style that only this text uses, mounted over the unused "Wide" cutout. No app and no Vector. Still to be checked on the phone after a reboot | medium |
 
 ### v1.5
 
@@ -98,13 +98,15 @@ Everything off by default.
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Refresh rate | `peak_refresh_rate` and `min_refresh_rate`. The panel offers 60, 90, 120 and 144 Hz | medium |
-| Colors | Android color modes. The panel reports native, sRGB and Display P3 | medium |
-| Charge limit | `charge_control_start_threshold` and `charge_control_end_threshold` exist in `power_supply/battery`. It is not known if the driver obeys. Must return to normal if the module fails or is removed | medium |
-| Touch sensitivity | The driver has `sample`, `interpolation` and `edge`. Meaning and values unknown | low |
-| DC dimming | No control was found | low |
-| Double tap in the pocket | The driver has `pocket_mode`. To be tested | low |
-| Moto gestures | Motorola sensors | low |
+| Refresh rate | `peak_refresh_rate` and `min_refresh_rate`. The panel offers 60, 90, 120 and 144 Hz | high |
+| Colors | `display_color_mode`. The panel reports native, sRGB and Display P3 | high |
+| Charge limit | `upper_limit` and `lower_limit` of the `qpnp_adaptive_charge` kernel module, now `-1` (off). The Motorola health service writes to them. Must return to `-1` if the module fails or is removed | medium |
+| DC dimming | `setDcMode` in the Motorola service `IDisplayPanel`. `panelDC` shows the state, now `0` | medium |
+| Double tap in the pocket | `pocket_mode` of the touch driver, now `0`. The Motorola touch service writes to it | medium |
+| Touch sensitivity | `sample`, `interpolation` and `edge`, all `0` now. The values are not known | low |
+| Moto gestures | The sensors exist: chop, flip to mute, lift to view and back tap. They need a program that listens all the time | low |
+
+Read on the phone on 2026-12-30, without changing anything.
 
 ## RKP
 
@@ -199,9 +201,8 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 
 - The sensor and the bar have consistent sizes. The display fix is not involved.
 - The cause is the SystemUI layout: the text is 24 dp below the icon, without considering the bar. There are only 27 px between them.
-- Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), not in a dimension that the module could replace, as it does with the status bar.
-- **Out of the main module.** The right place to fix it is the ROM.
-- **Optional extra, in v1.4:** a separate APK for Vector, with only SystemUI in its scope. After each layout, if the text is inside the bar, it moves up to the free space between 2330 and 2398, with `setTranslationY`. It does not move the icon or the sensor area. Any error must be ignored, so SystemUI does not crash. Without Vector, the APK does nothing.
+- Those 24 dp are written directly in the [layout](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/res/layout/biometric_prompt_one_pane_layout.xml), but the text has its own style, `TextAppearance.AuthCredential.Indicator`. The module replaces it, only in portrait, and moves the text up to the free space between 2330 and 2398, with `translationY`. See v1.4.
+- A separate APK for Vector is no longer needed.
 
 ## Risks in v1.0
 

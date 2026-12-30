@@ -1,0 +1,1 @@
+com.android.internal.display.cutout.emulation.wide:style/TextAppearance.AuthCredential.Indicator = 0x7f200000

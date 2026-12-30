@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as in values-port, with the dark color. An overlay cannot refer to its own colors. -->
+    <style name="TextAppearance.AuthCredential.Indicator" parent="@android:style/TextAppearance.Material.Body1">
+        <item name="android:translationY">-336px</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.0178571</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@android:color/system_on_surface_dark</item>
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:marqueeRepeatLimit">marquee_forever</item>
+        <item name="android:singleLine">true</item>
+    </style>
+</resources>

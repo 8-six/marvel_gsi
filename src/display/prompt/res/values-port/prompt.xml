@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The text under the fingerprint icon, which falls inside the 3-button navigation bar. An
+         overlay replaces the whole style, so the other values are copies of the ones in SystemUI. -->
+    <style name="TextAppearance.AuthCredential.Indicator" parent="@android:style/TextAppearance.Material.Body1">
+        <!-- From 2678 to 2342 px: over the icon, which goes from 2398 to 2610 px. -->
+        <item name="android:translationY">-336px</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="android:letterSpacing">0.0178571</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@android:color/system_on_surface_light</item>
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:marqueeRepeatLimit">marquee_forever</item>
+        <item name="android:singleLine">true</item>
+    </style>
+</resources>

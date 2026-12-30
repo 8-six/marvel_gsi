@@ -56,7 +56,8 @@ su -c 'echo 0 > /data/adb/marvel_gsi_fix/config/tap-wake.enabled'
 | `<fix>.enabled` | `1`, except `volte` | Turns the fix on or off |
 | `tap-wake.finger_wake` | `1` | Touching the fingerprint area wakes the screen |
 | `tap-wake.double_tap_sleep` | `1` | Double tap on the lock screen turns the screen off |
-| `fingerprint.keep_mounts` | `0` | Keeps the fix if the fingerprint service restarts, but apps can see the mounts |
+| `fingerprint.keep_mounts` | `0` | Faster recovery if the fingerprint service restarts, but apps can see the mounts |
+| `display.fingerprint_text` | `1` | Shows the fingerprint text above the icon, so the navigation buttons do not cover it |
 | `sms.force` | `0` | Runs even if the ROM already has the fix |
 
 Logs are in `/data/adb/marvel_gsi_fix/logs`. Files ending in `.old` are from the previous boot.

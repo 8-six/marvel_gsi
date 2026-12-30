@@ -201,6 +201,56 @@ fake_program tap-wake/tapwake 'echo "args: $*"'
 run_service tap-wake
 check "tap-wake: passes the options" 'grep -qx "args: --no-sleep" $LOGS/tap-wake.log'
 
+# The service restarts without the library, and "resetprop -w" returns when that happens.
+service_starts_with() {
+  mkdir -p "$ROOT/proc/$1"
+  echo "/vendor/lib64/$2" > "$ROOT/proc/$1/maps"
+  set_prop init.svc_debug_pid.ets_hal "$1"
+}
+
+cp "$MODULE/features/fingerprint/hal.sh" "$ROOT/hal.sh"
+cat >> "$MODULE/features/fingerprint/hal.sh" << EOF
+sleep() { :; }
+unmount_driver() {
+  echo unmounted >> $CALLS
+  sed -i s/libgf_hal.so/lib/ $ROOT/proc/50*/maps
+}
+mount_driver() { echo mounted >> $CALLS; [ ! -e $ROOT/broken ]; }
+setprop() {
+  echo "setprop \$*" >> $CALLS
+  echo libgf_hal.so > $ROOT/proc/501/maps
+}
+resetprop() {
+  if [ "\$3" = 501 ]; then
+    touch $MODULE/disable
+    echo > $ROOT/props/init.svc_debug_pid.ets_hal
+  else
+    echo 501 > $ROOT/props/init.svc_debug_pid.ets_hal
+  fi
+}
+EOF
+
+echo 1 > "$CONFIG/fingerprint.enabled"
+touch "$STATE/fingerprint.mounted"
+set_prop vendor.hw.fingerprint.status ok
+
+service_starts_with 501 other
+service_starts_with 500 libgf_hal.so
+: > "$CALLS"
+run_service fingerprint
+check "fingerprint: recovers if the service restarts" '
+  grep -q "recovered" $LOGS/fingerprint.log && [ "$(cat $STATE/fingerprint.status)" = active ]'
+check "fingerprint: does not leave mounts after it recovers" '
+  [ "$(tr "\n" " " < $CALLS)" = "unmounted mounted setprop ctl.restart ets_hal unmounted " ]'
+unlink "$MODULE/disable"
+
+touch "$ROOT/broken"
+service_starts_with 501 other
+service_starts_with 500 libgf_hal.so
+run_service fingerprint
+check "fingerprint: says when it could not recover" 'grep -q "^error: .*reboot" $STATE/fingerprint.status'
+cp "$ROOT/hal.sh" "$MODULE/features/fingerprint/hal.sh"
+
 fake_program sms/atel_ready 'echo "sms ran"'
 fake_program tap-wake/tapwake 'echo "tap-wake ran"'
 for fix in fingerprint display; do

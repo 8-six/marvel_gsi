@@ -10,7 +10,7 @@ export const FIXES = [
       {
         key: 'fingerprint.keep_mounts',
         name: 'Keep files mounted',
-        about: 'Survives a restart of the fingerprint service, but apps can detect it',
+        about: 'Faster recovery if the fingerprint service restarts, but apps can detect it',
       },
     ],
   },
@@ -44,7 +44,13 @@ export const FIXES = [
     name: 'Display',
     icon: 'fit_screen',
     about: 'Cutout, status bar and corner sizes',
-    options: [],
+    options: [
+      {
+        key: 'display.fingerprint_text',
+        name: 'Fingerprint text above the icon',
+        about: 'So the navigation buttons do not cover it',
+      },
+    ],
   },
   {
     id: 'camera',

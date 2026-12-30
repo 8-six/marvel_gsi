@@ -41,7 +41,15 @@ case "$(get_status display)" in
   *) exit 0 ;;
 esac
 
-if cmd overlay list --user 0 | grep -qF '[x] com.android.internal.display.cutout.emulation.tall'; then
+overlay_active() {
+  cmd overlay list --user 0 | grep -qF "[x] com.android.internal.display.cutout.emulation.$1"
+}
+
+if is_on display.fingerprint_text && ! overlay_active wide; then
+  log_w "overlay of the fingerprint text not applied"
+fi
+
+if overlay_active tall; then
   log_i "overlay active"
   set_status active
 else

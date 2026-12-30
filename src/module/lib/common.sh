@@ -8,7 +8,7 @@ STATE_DIR=$DATA_DIR/state
 LOG_DIR=$DATA_DIR/logs
 
 FEATURES="fingerprint display camera sms tap-wake network volte"
-OPTIONS="fingerprint.keep_mounts sms.force tap-wake.finger_wake tap-wake.double_tap_sleep"
+OPTIONS="fingerprint.keep_mounts display.fingerprint_text sms.force tap-wake.finger_wake tap-wake.double_tap_sleep"
 
 LEGACY_MODULES="
   fingerprint:marvel_fps_fix

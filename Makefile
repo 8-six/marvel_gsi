@@ -100,16 +100,24 @@ $(KEYSTORE):
 	keytool -genkeypair -keystore $@ -alias marvel -storepass $(KEY_PASS) -keypass $(KEY_PASS) \
 		-dname CN=marvel-display -keyalg RSA -validity 10000
 
-.PHONY: overlay
-overlay: $(KEYSTORE) ## Rebuild MarvelDisplay.apk (needs ANDROID_HOME and local/framework-res.apk)
-	mkdir -p $(BUILD)
-	$(BUILD_TOOLS)/aapt2 compile --dir src/display/overlay/res -o $(BUILD)/overlay-res.zip
-	$(BUILD_TOOLS)/aapt2 link -I local/framework-res.apk --manifest src/display/overlay/AndroidManifest.xml \
-		--min-sdk-version 29 --target-sdk-version 37 --auto-add-overlay \
-		-R $(BUILD)/overlay-res.zip -o $(BUILD)/overlay-unsigned.apk
-	$(BUILD_TOOLS)/zipalign -f 4 $(BUILD)/overlay-unsigned.apk $(BUILD)/overlay-aligned.apk
+# $(1): name of the APK, $(2): source folder, $(3): options of aapt2 link
+define build_overlay
+	$(BUILD_TOOLS)/aapt2 compile --dir $(2)/res -o $(BUILD)/$(1)-res.zip
+	$(BUILD_TOOLS)/aapt2 link -I local/framework-res.apk --manifest $(2)/AndroidManifest.xml \
+		--min-sdk-version 29 --target-sdk-version 37 --auto-add-overlay $(3) \
+		-R $(BUILD)/$(1)-res.zip -o $(BUILD)/$(1)-unsigned.apk
+	$(BUILD_TOOLS)/zipalign -f 4 $(BUILD)/$(1)-unsigned.apk $(BUILD)/$(1)-aligned.apk
 	$(BUILD_TOOLS)/apksigner sign --ks $(KEYSTORE) --ks-pass pass:$(KEY_PASS) --v4-signing-enabled false \
-		--out $(DISPLAY)/MarvelDisplay.apk $(BUILD)/overlay-aligned.apk
+		--out $(DISPLAY)/$(1).apk $(BUILD)/$(1)-aligned.apk
+endef
+
+# The ids in stable-ids.txt do not exist in the file of the ROM. If a root app removes the mount from
+# SystemUI, Android does not find them and uses the original style.
+.PHONY: overlay
+overlay: $(KEYSTORE) ## Rebuild the display overlays (needs ANDROID_HOME and local/framework-res.apk)
+	mkdir -p $(BUILD)
+	$(call build_overlay,MarvelDisplay,src/display/screen)
+	$(call build_overlay,MarvelPrompt,src/display/prompt,--stable-ids src/display/prompt/stable-ids.txt)
 
 .PHONY: test
 test: test-module test-shim ## Run all tests

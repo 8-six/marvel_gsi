@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4
+
+- Fingerprint: comes back by itself in about 10 seconds if its service restarts. Before, it needed a reboot
+- Display: the text of the fingerprint sheet goes above the icon, so the navigation buttons do not cover it. It can be turned off
+
 ## v1.3.1
 
 - Settings screen: quick taps on the navigation bar are no longer lost
