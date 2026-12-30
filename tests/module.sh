@@ -197,9 +197,10 @@ run_service tap-wake
 check "tap-wake: keeps the exit code" 'grep -q "code 5" $LOGS/tap-wake.log'
 check "tap-wake: limits the log" '[ $(wc -l < $LOGS/tap-wake.log) -lt 500 ]'
 
+echo 0 > "$CONFIG/tap-wake.pocket_check"
 fake_program tap-wake/tapwake 'echo "args: $*"'
 run_service tap-wake
-check "tap-wake: passes the options" 'grep -qx "args: --no-sleep" $LOGS/tap-wake.log'
+check "tap-wake: passes the options" 'grep -qx "args: --no-sleep --no-pocket-check" $LOGS/tap-wake.log'
 
 # The service restarts without the library, and "resetprop -w" returns when that happens.
 service_starts_with() {

@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.5 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.6 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -22,6 +22,7 @@ Plan of the module that joins the five old ones. **v1.5 is on `develop`.** v1.0 
 | v1.3 | Faster settings screen | Checked on the phone |
 | v1.4 | Fingerprint recovery and the text of the fingerprint sheet | Checked on the phone |
 | v1.5 | Charge limit and DC dimming | Checked on the phone, the limit with a real charger |
+| v1.6 | No taps in the pocket | Checked on the phone, with the sensor covered |
 | Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0
@@ -109,13 +110,18 @@ The ROM already has these, so the module does not repeat them:
 | Refresh rate | TrebleDroid settings, forced FPS. It wins over `peak_refresh_rate` and `min_refresh_rate`, which are ignored while it is on |
 | Colors | Android display settings |
 
+### v1.6
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Ignore taps in the pocket | After a gesture, `tapwake` turns the proximity sensor on for 80 ms and ignores the gesture if it is covered. The sensor answers in about 10 ms. Without an answer, the screen turns on. `pocket_mode` of the touch driver is not an option: it refuses the value | medium |
+
 ### Later
 
 Read on the phone on 2026-12-30, without changing anything.
 
 | Item | How | Confidence |
 |:---|:---|:---:|
-| Double tap in the pocket | `pocket_mode` of the touch driver, now `0`. The Motorola touch service writes to it | medium |
 | Touch sensitivity | `sample`, `interpolation` and `edge`, all `0` now. The values are not known | low |
 | Moto gestures | The sensors exist: chop, flip to mute, lift to view and back tap. They need a program that listens all the time | low |
 

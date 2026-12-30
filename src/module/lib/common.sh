@@ -11,7 +11,7 @@ FEATURES="fingerprint display camera sms tap-wake network volte charge-limit dc-
 
 # These start and stop at once, without a reboot, and are off by default.
 LIVE_FEATURES="charge-limit dc-dimming"
-OPTIONS="fingerprint.keep_mounts display.fingerprint_text sms.force tap-wake.finger_wake tap-wake.double_tap_sleep"
+OPTIONS="fingerprint.keep_mounts display.fingerprint_text sms.force tap-wake.finger_wake tap-wake.double_tap_sleep tap-wake.pocket_check"
 
 LEGACY_MODULES="
   fingerprint:marvel_fps_fix

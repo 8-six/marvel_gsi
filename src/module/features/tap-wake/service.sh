@@ -16,6 +16,7 @@ listen() {
   set --
   is_on tap-wake.finger_wake || set -- "$@" --no-finger-wake
   is_on tap-wake.double_tap_sleep || set -- "$@" --no-sleep
+  is_on tap-wake.pocket_check || set -- "$@" --no-pocket-check
 
   echo $GESTURE_FINGER > "$GESTURE"
   echo $GESTURE_DOUBLE_TAP > "$GESTURE"

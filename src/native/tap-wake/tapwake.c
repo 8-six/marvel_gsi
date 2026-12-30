@@ -17,8 +17,15 @@
 #include <time.h>
 #include <unistd.h>
 
+// This sensor only reports 0 or 5.
+#define FAR_CM 5
+
 #define SENSOR_TYPE "com.motorola.sensor.double_tap"
 #define PANEL_NAME "goodix_ts"
+
+// Keeps the phone awake while the proximity sensor answers. The kernel releases it after 1 s.
+#define WAKE_LOCK_PATH "/sys/power/wake_lock"
+#define WAKE_LOCK "marvel_tapwake 1000000000"
 
 enum {
   GESTURE_FINGER_ON_SENSOR = 2,
@@ -28,6 +35,7 @@ enum {
 enum {
   LOOPER_SENSOR = 1,
   LOOPER_PANEL = 2,
+  LOOPER_PROXIMITY = 3,
 };
 
 // In pixels, on the 1272x2772 screen. The fingerprint icon and the shortcuts are below
@@ -43,6 +51,9 @@ enum {
   DOUBLE_TAP_MAX_MS = 300,
   // Double taps are common while unlocked, and dumpsys is slow.
   UNLOCKED_PAUSE_MS = 3000,
+  // The sensor answers in about 10 ms. The rest is for a second, corrected value.
+  PROXIMITY_WAIT_MS = 80,
+  PROXIMITY_STEP_MS = 5,
 };
 
 enum {
@@ -50,10 +61,21 @@ enum {
   MAX_SLOTS = 10,
 };
 
+struct proximity {
+  const ASensor *sensor;
+  ASensorEventQueue *queue;
+};
+
 struct tap {
   int x, y, slot;
   long ms;
 };
+
+static long now_ms(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_BOOTTIME, &now);
+  return now.tv_sec * 1000L + now.tv_nsec / 1000000;
+}
 
 static int create_keyboard(void) {
   int fd = open("/dev/uinput", O_WRONLY | O_CLOEXEC);
@@ -248,21 +270,74 @@ static const ASensor *find_sensor(ASensorManager *manager) {
   return NULL;
 }
 
-static bool read_gestures(ASensorEventQueue *queue, int keyboard, bool finger_wake) {
+static struct proximity open_proximity(ASensorManager *manager, ALooper *looper) {
+  struct proximity proximity = {
+      .sensor = ASensorManager_getDefaultSensorEx(manager, ASENSOR_TYPE_PROXIMITY, true),
+  };
+
+  if (proximity.sensor) {
+    proximity.queue =
+        ASensorManager_createEventQueue(manager, looper, LOOPER_PROXIMITY, NULL, NULL);
+  }
+  if (!proximity.queue)
+    printf("proximity sensor not available: gestures also work in the pocket\n");
+
+  return proximity;
+}
+
+static void hold_wake_lock(void) {
+  int fd = open(WAKE_LOCK_PATH, O_WRONLY | O_CLOEXEC);
+  if (fd < 0 || write(fd, WAKE_LOCK, strlen(WAKE_LOCK)) < 0)
+    perror("wake lock");
+  if (fd >= 0)
+    close(fd);
+}
+
+// The sensor is on only during this check. Without an answer, the gesture counts.
+static bool is_covered(struct proximity *proximity) {
+  if (!proximity->queue)
+    return false;
+
+  ASensorEvent event;
+  while (ASensorEventQueue_getEvents(proximity->queue, &event, 1) > 0)
+    ;
+
+  hold_wake_lock();
+  if (ASensorEventQueue_enableSensor(proximity->queue, proximity->sensor) < 0)
+    return false;
+
+  bool covered = false;
+  long end = now_ms() + PROXIMITY_WAIT_MS;
+
+  while (!covered && now_ms() < end) {
+    while (ASensorEventQueue_getEvents(proximity->queue, &event, 1) > 0) {
+      if (event.type == ASENSOR_TYPE_PROXIMITY)
+        covered = event.distance < FAR_CM;
+    }
+    usleep(PROXIMITY_STEP_MS * 1000);
+  }
+
+  ASensorEventQueue_disableSensor(proximity->queue, proximity->sensor);
+  return covered;
+}
+
+static bool read_gestures(ASensorEventQueue *queue, int keyboard, bool finger_wake,
+                          struct proximity *proximity) {
   ASensorEvent event;
   ssize_t count;
 
   while ((count = ASensorEventQueue_getEvents(queue, &event, 1)) > 0) {
     int gesture = (int)event.data[0];
 
-    struct timespec now;
-    clock_gettime(CLOCK_BOOTTIME, &now);
-    printf("[%ld] gesture=%d\n", (long)now.tv_sec, gesture);
+    bool wakes =
+        gesture == GESTURE_DOUBLE_TAP || (gesture == GESTURE_FINGER_ON_SENSOR && finger_wake);
+    bool covered = wakes && is_covered(proximity);
+
+    printf("[%ld] gesture=%d%s\n", now_ms() / 1000, gesture, covered ? ", ignored: covered" : "");
     fflush(stdout);
 
-    if (gesture == GESTURE_DOUBLE_TAP || (gesture == GESTURE_FINGER_ON_SENSOR && finger_wake)) {
+    if (wakes && !covered)
       press_key(keyboard, KEY_WAKEUP);
-    }
   }
 
   return count >= 0;
@@ -271,12 +346,15 @@ static bool read_gestures(ASensorEventQueue *queue, int keyboard, bool finger_wa
 int main(int argc, char **argv) {
   bool finger_wake = true;
   bool sleep_on_double_tap = true;
+  bool pocket_check = true;
 
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--no-finger-wake"))
       finger_wake = false;
     if (!strcmp(argv[i], "--no-sleep"))
       sleep_on_double_tap = false;
+    if (!strcmp(argv[i], "--no-pocket-check"))
+      pocket_check = false;
   }
 
   ASensorManager *manager = ASensorManager_getInstanceForPackage("");
@@ -298,6 +376,10 @@ int main(int argc, char **argv) {
     printf("could not enable the sensor: %d\n", result);
     return 4;
   }
+
+  struct proximity proximity = {0};
+  if (pocket_check)
+    proximity = open_proximity(manager, looper);
 
   int panel = -1;
   if (sleep_on_double_tap) {
@@ -321,7 +403,11 @@ int main(int argc, char **argv) {
 
     if (id == LOOPER_PANEL) {
       read_panel(panel, keyboard);
-    } else if (!read_gestures(queue, keyboard, finger_wake)) {
+    } else if (id == LOOPER_PROXIMITY) {
+      ASensorEvent late;
+      while (ASensorEventQueue_getEvents(proximity.queue, &late, 1) > 0)
+        ;
+    } else if (!read_gestures(queue, keyboard, finger_wake, &proximity)) {
       return 6;
     }
   }

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.6
+
+- Tap to wake: ignores taps while the proximity sensor is covered, as in a pocket. It can be turned off
+
 ## v1.5
 
 Two options from the stock ROM, off by default. They start and stop at once, without a reboot:

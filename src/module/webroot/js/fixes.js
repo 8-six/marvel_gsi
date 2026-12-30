@@ -37,6 +37,11 @@ export const FIXES = [
         name: 'Double tap to sleep',
         about: 'On an empty area of the lock screen',
       },
+      {
+        key: 'tap-wake.pocket_check',
+        name: 'Ignore taps in the pocket',
+        about: 'When the proximity sensor is covered',
+      },
     ],
   },
   {
