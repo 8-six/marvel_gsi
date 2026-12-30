@@ -227,7 +227,8 @@ This module does not need any other: it does its own mounts and uses `skip_mount
 |:---|:---|:---|
 | The five old `marvel_*` | Remove | The fixes would be applied twice |
 | More than one metamodule | Do not use | KernelSU [accepts only one](https://kernelsu.org/guide/metamodule.html) |
-| NoMount-Suite | Careful: exclude the mounts of this module | It [takes over the mounts of other modules](https://github.com/Bouteillepleine/NoMount-Suite) and undoes them |
+| [NoMount](https://github.com/maxsteeel/nomount) 2.4.1 | Can be used | Tested on this device. It obeys `skip_mount`, and all fixes stay active. The Wild r23 kernel includes its driver |
+| NoMount-Suite | Careful: exclude the mounts of this module | It [takes over the mounts of other modules](https://github.com/Bouteillepleine/NoMount-Suite) and undoes them. It does not run on a kernel with the other NoMount |
 | Zygisk Next | Can be used | It undoes mounts in some processes. The display fix was made with that in mind |
 | `hosts` blockers | Only one | Re-Malwack [asks not to combine it with AdAway](https://github.com/ZG089/Re-Malwack) |
 | TrickyStore and similar | Not recommended | They intercept keys and attestation, and prevent a reliable diagnosis |

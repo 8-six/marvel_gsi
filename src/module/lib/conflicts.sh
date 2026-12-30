@@ -20,7 +20,7 @@ list_conflicts() {
       tricky_store)
         echo "$id intercepts keys: apps may lose fingerprint login after a reboot"
         ;;
-      nomount*)
+      meta-nomount)
         echo "$id can take over mounts: exclude this module from it"
         ;;
     esac
