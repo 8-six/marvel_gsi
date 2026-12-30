@@ -329,4 +329,6 @@ Measured on 2026-12-30. The `gestures` fix is a prototype and is off by default.
 - An overlay cannot connect these sensors to SystemUI. Doze only accepts one-shot sensors, and `chopchop`, `ltv`, `lts` and `tap` are of the special-trigger type.
 - The twist for the camera is the exception. Android already uses this sensor, and `camera_gesture_disabled` controls it.
 - The five sensors accept a listener. The flashlight, the wake and Do Not Disturb work when a command starts them.
-- Not tested: the movements, the ringtone of a real call, the screenshot and the battery use.
+- `lts` sent one event when the phone moved. The other movements are not tested.
+- The listener used no CPU time in 40 seconds with the screen off. It uses about 10 MB of memory.
+- Not tested: the ringtone of a real call, the screenshot and the battery use of the sensors.
