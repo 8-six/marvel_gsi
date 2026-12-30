@@ -181,6 +181,16 @@ run_service network
 run_service network
 check "network: changes each SIM only once" '[ $(grep -c "cmd phone set" $CALLS) = 1 ]'
 
+check "network: an empty slot is not an error" 'grep -q ^active $STATE/network.status'
+cp "$ROOT/bin/app_process" "$ROOT/app_process.saved"
+fake_command app_process 'echo "17284 1015732"'
+run_service network
+check "network: fixes the filter of the 2G switch" 'grep -q "2G switch was blocking" $LOGS/network.log && grep -q ^active $STATE/network.status'
+fake_command app_process ':'
+run_service network
+check "network: reports a refused filter" 'grep -q ^error $STATE/network.status'
+cp "$ROOT/app_process.saved" "$ROOT/bin/app_process"
+
 set_prop gsm.sim.state PIN_REQUIRED,ABSENT
 touch "$STATE/network.done.1"
 run_service network

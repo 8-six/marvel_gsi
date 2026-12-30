@@ -1,5 +1,9 @@
 #!/system/bin/sh
-# Runs only once per SIM slot, so a later choice by the user is kept.
+# Android only uses the network types that both of its filters allow.
+#
+# - The one of the preferred network type is changed once per SIM slot, so a later choice by the user
+#   is kept.
+# - The one of the "Allow 2G" switch is checked on every boot. No setting shows that it blocks 4G.
 
 FEATURE=network
 MODDIR=${0%/*/*/*}
@@ -9,6 +13,23 @@ ALLOWED_TYPES=10001001000000000100 # NR, LTE, GSM and UMTS
 
 sim_state() {
   getprop gsm.sim.state | cut -d, -f$(($1 + 1))
+}
+
+# Prints nothing if the phone service refuses the change.
+fix_2g_filter() {
+  sim="SIM $(($1 + 1))"
+  filter=$(CLASSPATH=$MODDIR/features/network/networks.jar app_process / AllowNetworks "$1" 2> /dev/null)
+
+  case "$filter" in
+    none) ;;
+    [0-9]*' '[0-9]*)
+      [ "${filter% *}" = "${filter#* }" ] || log_i "$sim: the 2G switch was blocking 4G and 5G, fixed"
+      ;;
+    *)
+      log_e "$sim: could not check the filter of the 2G switch"
+      return 1
+      ;;
+  esac
 }
 
 unlock_slot() {
@@ -56,6 +77,7 @@ failed=
 
 for slot in 0 1; do
   unlock_slot "$slot" || failed=1
+  fix_2g_filter "$slot" || failed=1
 done
 
 if [ -n "$failed" ]; then

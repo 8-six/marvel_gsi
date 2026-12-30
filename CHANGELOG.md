@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7
+
+- `network`: 4G and 5G work again after changing the "Allow 2G" switch, which left both SIMs on 3G. VoLTE needs this too. The switch itself is not changed
+
 ## v1.6.1
 
 - Removed the pocket option of v1.6: the phone already blocks these taps by itself

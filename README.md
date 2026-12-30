@@ -19,8 +19,8 @@ See [docs/SCOPE.md](docs/SCOPE.md) for what comes next.
 | `tap-wake` | Double tap does nothing | Wakes the screen, and turns it off on the lock screen |
 | `display` | No camera cutout, 24 dp status bar | Cutout, status bar and corners with the stock sizes. |
 | `camera` | No ultra-wide, 352×288 video | Ultra-wide, 4K on the main camera and 1080p on the others |
-| `network` | 4G and 5G may be blocked | Allows both, once per SIM slot |
-| `volte` | VoLTE turned on by hand | Forces VoLTE. **Not tested**, off by default |
+| `network` | 4G and 5G may be blocked, also by turning 2G off | Allows both, and keeps 2G as you left it |
+| `volte` | VoLTE turned on by hand | Forces VoLTE. It registers on 4G, but a call has not been tested. Off by default |
 | `charge-limit` | Charges to 100% | Stops at 80% and starts again at 75%. Off by default |
 | `dc-dimming` | Not available | Less flicker at low brightness. Off by default |
 
@@ -121,6 +121,7 @@ The zip goes to `dist/`. Run `make help` for the other targets.
 | `src/module` | What goes into the zip: scripts at the top, one folder per fix in `features/`, settings screen in `webroot/` |
 | `src/native` | C and C++ sources |
 | `src/display` | Sources of the display overlay and of `bar.jar` |
+| `src/network` | Source of `networks.jar` |
 | `tools` | Scripts to install the GSI from a PC |
 | `tests` | Tests that run on a PC. Mounts, SELinux and hardware can only be tested on the phone |
 

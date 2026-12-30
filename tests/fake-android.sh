@@ -48,7 +48,7 @@ esac"
 esac"
   echo 'Window{1 u0 NotificationShade}' > "$ROOT/focus"
   fake_command app_process "echo app_process >> $CALLS
-echo 5"
+[ \"\$2\" = AllowNetworks ] && echo none || echo 5"
   fake_command mount "exit 1"
 
   fake_command logcat "cat \"$ROOT/crashes\" 2> /dev/null"

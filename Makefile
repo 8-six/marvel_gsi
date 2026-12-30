@@ -89,11 +89,18 @@ KEYSTORE := local/overlay.jks
 # Local key, with no security value
 KEY_PASS := marvel123
 
-.PHONY: bar
-bar: ## Rebuild bar.jar (needs ANDROID_HOME)
+# $(1): source file, $(2): jar
+define build_jar
+	javac -nowarn --release 17 -cp $(ANDROID_JAR) -d $(BUILD)/java $(1)
+	$(BUILD_TOOLS)/d8 --release --min-api 34 --lib $(ANDROID_JAR) --output $(2) \
+		$(BUILD)/java/$(basename $(notdir $(1))).class
+endef
+
+.PHONY: jars
+jars: ## Rebuild bar.jar and networks.jar (needs ANDROID_HOME)
 	mkdir -p $(BUILD)/java
-	javac -nowarn --release 17 -cp $(ANDROID_JAR) -d $(BUILD)/java src/display/Bar.java
-	$(BUILD_TOOLS)/d8 --release --min-api 34 --lib $(ANDROID_JAR) --output $(DISPLAY)/bar.jar $(BUILD)/java/Bar.class
+	$(call build_jar,src/display/Bar.java,$(DISPLAY)/bar.jar)
+	$(call build_jar,src/network/AllowNetworks.java,$(MODULE)/features/network/networks.jar)
 
 $(KEYSTORE):
 	mkdir -p local

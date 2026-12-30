@@ -1,6 +1,6 @@
 # Module scope
 
-Plan of the module that joins the five old ones. **v1.6.1 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
+Plan of the module that joins the five old ones. **v1.7 is on `develop`.** v1.0 failed on the phone and must not be published. Updated on 2026-12-30.
 
 | Field | Value |
 |:---|:---|
@@ -23,6 +23,7 @@ Plan of the module that joins the five old ones. **v1.6.1 is on `develop`.** v1.
 | v1.4 | Fingerprint recovery and the text of the fingerprint sheet | Checked on the phone |
 | v1.5 | Charge limit and DC dimming | Checked on the phone, the limit with a real charger |
 | v1.6 | No taps in the pocket | Checked on the phone, with the sensor covered |
+| v1.7 | 4G, 5G and VoLTE with 2G turned off | Checked on the phone |
 | Later | Touch settings and Moto gestures | Someone asks for them |
 
 ### v1.0
@@ -115,6 +116,17 @@ The ROM already has these, so the module does not repeat them:
 | Item | How | Confidence |
 |:---|:---|:---:|
 | Ignore taps in the pocket | Not needed. With the proximity sensor covered, the phone sends no gesture to `tapwake`, checked with the check of the module turned off. The gesture is dropped before Android receives it. `mmi_stow` in the kernel probably does this, with the Motorola sensor and touch services. All of them are in `vendor` or `vendor_dlkm`, which a GSI does not replace, so other GSIs should behave the same. Only tested on RestlessOS. The module had its own check in v1.6, removed in v1.6.1 | high |
+
+### v1.7
+
+Found on 2026-12-30: both SIMs were on 3G, even with 4G and 5G allowed.
+
+| Item | How | Confidence |
+|:---|:---|:---:|
+| Filter of the "Allow 2G" switch | Android keeps one filter of network types per reason, and only uses what all of them allow. This one starts from the default network of the ROM, 3G, so changing the switch leaves only 3G. `AllowNetworks` adds the types that are not 2G through `ITelephony`, because `cmd phone` only changes the filter of the user. Both SIMs went to 4G in about 10 s | high |
+| VoLTE | IMS registered on both SIMs right after that, with voice available and `volte` on. A call has not been tested | medium |
+| SMS on 4G | Between the two SIMs, with the screen off: arrives in about 15 to 20 s, against 10 s on 3G. Sending over IMS is refused, so Android sends again over the normal path | high |
+| Camera files | 12 MP photo and 4K video on the main camera, 8 MP photo and 1080p video on the front one, in the camera app of the ROM | high |
 
 ### Later
 

@@ -71,7 +71,7 @@ export const FIXES = [
     id: 'volte',
     name: 'Force VoLTE',
     icon: 'call',
-    about: 'Experimental, not tested yet',
+    about: 'Needs 4G, calls not tested yet',
     options: [],
   },
   {
