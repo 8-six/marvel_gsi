@@ -130,8 +130,8 @@ has_legacy_module() {
   for entry in $LEGACY_MODULES; do
     [ "${entry%%:*}" = "$1" ] || continue
 
-    dir=/data/adb/modules/${entry#*:}
-    [ -d "$dir" ] && [ ! -e "$dir/disable" ] && [ ! -e "$dir/remove" ] && return 0
+    legacy=/data/adb/modules/${entry#*:}
+    [ -d "$legacy" ] && [ ! -e "$legacy/disable" ] && [ ! -e "$legacy/remove" ] && return 0
   done
 
   return 1

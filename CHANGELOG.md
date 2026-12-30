@@ -3,6 +3,8 @@
 ## v1.1
 
 - Display: fixes the black screen after a reboot, when no app could open
+- Fingerprint, SMS, double tap and display: their background part never started
+- Module list: the summary no longer comes before some fixes finish
 - Display: off by default until the fix is tested on the phone
 
 ## v1.0

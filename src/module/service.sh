@@ -17,8 +17,24 @@ for FEATURE in $FEATURES; do
   sh "$dir/service.sh" &
 done
 
+has_pending() {
+  for FEATURE in $FEATURES; do
+    is_on "$FEATURE.enabled" || continue
+
+    case "$(get_status "$FEATURE")" in
+      pending*) return 0 ;;
+    esac
+  done
+
+  return 1
+}
+
 wait_boot
-sleep 60
+
+for _ in $(seq 40); do
+  has_pending || break
+  sleep 3
+done
 
 total=0
 active=0

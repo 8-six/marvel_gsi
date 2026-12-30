@@ -126,6 +126,20 @@ fake_program tap-wake/tapwake 'echo "args: $*"'
 run_service tap-wake
 check "tap-wake: passes the options" 'grep -qx "args: --no-sleep" $LOGS/tap-wake.log'
 
+fake_program sms/atel_ready 'echo "sms ran"'
+fake_program tap-wake/tapwake 'echo "tap-wake ran"'
+for fix in fingerprint display; do
+  unlink "$STATE/$fix.status"
+  echo "busybox sleep 1; echo active > $STATE/$fix.status" > "$MODULE/features/$fix/service.sh"
+  echo 1 > "$CONFIG/$fix.enabled"
+done
+run_sh "$MODULE/service.sh"
+busybox sleep 2 # The fixes run in the background.
+check "boot: service.sh starts every fix" '
+  grep -q "sms ran" $LOGS/sms.log && grep -q "tap-wake ran" $LOGS/tap-wake.log &&
+  [ "$(cat $STATE/fingerprint.status $STATE/display.status | sort -u)" = active ]'
+echo auto | tee "$CONFIG/fingerprint.enabled" > "$CONFIG/display.enabled"
+
 DRIVER_COPY=$ROOT/mnt/phh/_vendor_lib64_hw_com.qti.chi.override.so
 truncate -s 4M "$DRIVER_COPY"
 ln "$DRIVER_COPY" "$ROOT/vendor/lib64/hw/com.qti.chi.override.so"
