@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Same package name as the ROM file that this APK covers, like in ../screen. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.android.internal.display.cutout.emulation.wide"
+    package="com.android.internal.display.cutout.emulation.double"
     android:versionCode="1" android:versionName="0.1">
     <application android:hasCode="false" android:label="Marvel Fingerprint Text" />
     <overlay android:targetPackage="com.android.systemui" android:isStatic="true" android:priority="200" />

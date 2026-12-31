@@ -51,7 +51,7 @@ overlay_active() {
   cmd overlay list --user 0 | grep -qF "[x] com.android.internal.display.cutout.emulation.$1"
 }
 
-if is_on display.fingerprint_text && ! overlay_active wide; then
+if is_on display.fingerprint_text && ! overlay_active double; then
   log_w "overlay of the fingerprint text not applied"
 fi
 

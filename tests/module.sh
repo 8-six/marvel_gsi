@@ -284,7 +284,13 @@ chmod 755 "$MODULES/nomount/bin/nm"
 : > "$CALLS"
 run_sh "$MODULE/features/display/no-mount.sh"
 check "display: a NoMount rule keeps the fingerprint text visible to SystemUI" \
-  'grep -q "^nm rule add .*WideOverlay.apk $MODULE/features/display/MarvelPrompt.apk$" $CALLS'
+  'grep -q "^nm rule add .*DoubleOverlay.apk $MODULE/features/display/MarvelPrompt.apk$" $CALLS'
+mv "$ROOT/system/product/overlay/DisplayCutoutEmulationDouble" "$ROOT/no-double"
+: > "$CALLS"
+run_sh "$MODULE/features/display/no-mount.sh"
+check "display: a ROM without the file of the text still gets the screen overlay" \
+  '! grep -q "^nm " $CALLS && grep -q "the ROM has no" $DATA/logs/display.log && grep -q "^pending" $STATE/display.status'
+mv "$ROOT/no-double" "$ROOT/system/product/overlay/DisplayCutoutEmulationDouble"
 touch "$MODULES/nomount/disable"
 : > "$CALLS"
 run_sh "$MODULE/features/display/no-mount.sh"

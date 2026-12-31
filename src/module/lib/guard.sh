@@ -63,7 +63,7 @@ boot_worked() {
 crash_clue() {
   case "$1" in
     fingerprint) echo 'libgf_hal' ;;
-    display) echo 'DisplayCutoutEmulation(Tall|Wide)|Marvel(Display|Prompt)|MarvelBar' ;;
+    display) echo 'DisplayCutoutEmulation(Tall|Double)|Marvel(Display|Prompt)|MarvelBar' ;;
     camera) echo 'com\.qti\.chi\.override' ;;
   esac
 }

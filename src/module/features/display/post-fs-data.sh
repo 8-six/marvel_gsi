@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Mounts the overlays over two that the ROM already has: the simulated "Tall" and "Wide" cutouts
+# Mounts the overlays over two that the ROM already has: the simulated "Tall" and "Double" cutouts
 # from developer options. The paths must exist without the mounts. Zygisk removes mounts from WebView
 # processes, and they crash if the file disappears.
 
@@ -7,8 +7,9 @@ FEATURE=display
 MODDIR=${0%/*/*/*}
 . "$MODDIR/lib/common.sh"
 
+# RestlessOS and LineageOS both have these two. LineageOS has no "Wide" cutout.
 SCREEN_TARGET=/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk
-PROMPT_TARGET=/system/product/overlay/DisplayCutoutEmulationWide/DisplayCutoutEmulationWideOverlay.apk
+PROMPT_TARGET=/system/product/overlay/DisplayCutoutEmulationDouble/DisplayCutoutEmulationDoubleOverlay.apk
 MNT=/mnt/marvel_overlay
 NOMOUNT=/data/adb/modules/nomount/bin/nm
 
@@ -49,7 +50,9 @@ mount -t tmpfs -o mode=755 tmpfs "$MNT" || skip "could not mount tmpfs"
 
 mount_overlay MarvelDisplay.apk "$SCREEN_TARGET" || fail "could not mount the overlay"
 
-if is_on display.fingerprint_text; then
+if is_on display.fingerprint_text && [ ! -f "$PROMPT_TARGET" ]; then
+  log_w "the ROM has no $PROMPT_TARGET"
+elif is_on display.fingerprint_text; then
   mount_overlay MarvelPrompt.apk "$PROMPT_TARGET" || log_w "could not mount the overlay of the fingerprint text"
   add_rule MarvelPrompt.apk "$PROMPT_TARGET" || log_w "could not add the NoMount rule of the fingerprint text"
 fi

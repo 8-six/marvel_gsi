@@ -95,7 +95,7 @@ Another module that breaks SystemUI can make this one turn off its fixes by mist
 | Item | How | Confidence |
 |:---|:---|:---:|
 | Fingerprint returns if the service restarts | `resetprop -w` waits for the process to change, then the mounts are done again and removed. Checked on the phone: about 10 s after the service was killed | high |
-| Text of the fingerprint sheet | An overlay for the style that only this text uses, mounted over the unused "Wide" cutout. No app and no Vector. Checked on the phone | high |
+| Text of the fingerprint sheet | An overlay for the style that only this text uses, mounted over the unused "Double" cutout ("Wide" before v2.1). No app and no Vector. Checked on the phone with "Wide" | high |
 
 ### v1.5
 
@@ -287,10 +287,24 @@ Measured on 2026-12-29, with a screen height of 2772 px:
 - Measured on the phone on 2026-12-30: 45 px over the text and 68 px under it with only a title, with a subtitle, with a short or long description and with a list. The "More options" content was not tested, because Android permits it only to system apps.
 - SystemUI writes this text in the language of the system. The app writes the other lines.
 - A separate APK for Vector is no longer needed.
-- SUSFS 2.4.0 hides the mounts from the apps that have "Umount modules" in KernelSU. This is the default, and SystemUI is one of these apps. Thus it opens the original "Wide" file, and the text goes back into the bar.
+- SUSFS 2.4.0 hides the mounts from the apps that have "Umount modules" in KernelSU. This is the default, and SystemUI is one of these apps. Thus it opens the original file, and the text goes back into the bar.
 - Measured on the phone on 2026-12-30: a NoMount rule for the same file puts the text at 2286 to 2330 again. The rule must point to the module folder, because NoMount cannot map a file from tmpfs.
 - Without NoMount, set "Umount modules" to off for SystemUI in the manager. Only the manager can change it. This was not tested.
 - The "Tall" overlay is not affected, because the zygote opens it before it starts the apps.
+
+## LineageOS 24
+
+Compared on 2026-12-31: the files of LineageOS 24.0-20261210 by eyzner (`arm64_buN4`) against RestlessOS 17.0.0-202611021750. No test on the phone.
+
+| Fix | Result |
+|:---|:---|
+| `display` | Same names for all replaced resources. There is no "Wide" cutout, so v2.1 uses "Double", which both ROMs have |
+| `sms` | The ROM sends the same message through AIDL, one time for each start of `vendor.qcrild` and `vendor.qcrild2`. The fix sees this and stops |
+| `camera` | `rw-system.sh` makes the same copy of the driver, and `cameraserver` reads the same property |
+| `network`, `volte`, `gestures` | Same signatures for the Android methods that the helpers call |
+| `refresh-rate` | Same text from SurfaceFlinger, and same key in the TrebleDroid app |
+| `tap-wake` | Same names in the text that the helper reads from SystemUI and from the window service |
+| `fingerprint`, `streaming`, `charge-limit`, `dc-dimming` | They use only vendor and kernel files, which the ROM does not change |
 
 ## Risks in v1.0
 

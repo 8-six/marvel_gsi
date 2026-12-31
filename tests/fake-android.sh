@@ -15,10 +15,11 @@ fake_android_create() {
   CALLS=$ROOT/calls
 
   mkdir -p "$ROOT"/{bin,props,proc,data/system,mnt/phh,system/bin,vendor/lib64/hw} "$MODULES" \
-    "$ROOT/sys/class/touchscreen/primary" "$ROOT/system/product/overlay/DisplayCutoutEmulationTall"
+    "$ROOT/sys/class/touchscreen/primary" "$ROOT"/system/product/overlay/DisplayCutoutEmulation{Tall,Double}
   touch "$CALLS" "$ROOT/data/system/overlays.xml" "$ROOT/proc/mounts" "$ROOT/system/bin/qcom-atel-ready" \
     "$ROOT/sys/class/touchscreen/primary/gesture" \
-    "$ROOT/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk"
+    "$ROOT/system/product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk" \
+    "$ROOT/system/product/overlay/DisplayCutoutEmulationDouble/DisplayCutoutEmulationDoubleOverlay.apk"
 
   echo "1000.00 1" > "$ROOT/proc/uptime"
   printf 'MemTotal: 7800000 kB\nMemAvailable: 3200000 kB\n' > "$ROOT/proc/meminfo"

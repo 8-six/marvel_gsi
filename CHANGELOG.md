@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1
+
+- `display`: the text of the fingerprint sheet can also move on LineageOS 24, which has no "Wide" cutout. The overlay now replaces the "Double" cutout. Not tested on the phone
+
 ## v2.0
 
 - `gestures`: new, off by default. Uses the motion sensors of Motorola: chop for the flashlight, lift to wake, flip for Do Not Disturb, lift to silence a call and tap the back for a screenshot. Each one has its own option
