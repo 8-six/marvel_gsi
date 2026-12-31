@@ -308,7 +308,7 @@ async function main() {
     const animations = await quick.evaluate(() => document.getAnimations().map((a) => a.animationName));
     assert.ok(animations.includes('tab-in'), 'a tab change is animated');
 
-    await quick.locator('#nav').getByText('Fixes').click();
+    await tabs.filter({ hasText: 'Fixes' }).click();
     await quick.getByRole('button', { name: /^Camera/ }).click();
     await quick.waitForTimeout(500);
     await quick.goBack();
